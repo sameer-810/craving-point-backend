@@ -151,6 +151,30 @@ const initialState = {
   purchases: [],
   expenses: []
 };
+const websiteMenu = require('./lib/cravingPointMenu.json');
+const websiteMenuIds = new Set(websiteMenu.map(dish => String(dish.id)));
+const legacyMenuId = dish => /^(?:AF|CP|HG)\d+$/i.test(String(dish?.id || ''));
+function migrateSavedMenu(menu) {
+  const saved = Array.isArray(menu) ? menu : [];
+  const stale = saved.length === 0 || saved.some(dish => legacyMenuId(dish) ||
+    (websiteMenuIds.has(String(dish?.id)) && Number(dish?.menuRev) !== 2));
+  if (!stale) return { menu: saved, changed: false };
+
+  const oldById = new Map(saved.map(dish => [String(dish.id), dish]));
+  const nameKey = dish => String(dish?.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const oldByName = new Map(saved.filter(legacyMenuId).map(dish => [nameKey(dish), dish]));
+  const fresh = websiteMenu.map(dish => {
+    const old = oldById.get(String(dish.id)) || oldByName.get(nameKey(dish));
+    return {
+      ...dish,
+      ...(old?.available === false ? { available: false } : {}),
+      ...(old?.favorite ? { favorite: true } : {}),
+      ...(old?.shortCode ? { shortCode: old.shortCode } : {}),
+    };
+  });
+  const custom = saved.filter(dish => !legacyMenuId(dish) && !websiteMenuIds.has(String(dish.id)));
+  return { menu: [...fresh, ...custom], changed: true };
+}
 let platformHash = bcrypt.hashSync(process.env.PLATFORM_ADMIN_PASSWORD, 12),
   platformSettings;
 async function init() {
@@ -1937,7 +1961,26 @@ app.get('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
       restaurantId: req.user.restaurantId
     }),
     data = q?.data || initialState;
-  const rev = Number(q?.rev) || 0;
+  let rev = Number(q?.rev) || 0;
+  if (q && req.user.role === 'restaurant_admin') {
+    const upgraded = migrateSavedMenu(data.menu);
+    if (upgraded.changed) {
+      const nextData = { ...data, menu: upgraded.menu };
+      const saved = await states.updateOne(
+        { restaurantId: req.user.restaurantId, rev: q.rev },
+        { $set: { data: nextData, updatedAt: new Date() }, $inc: { rev: 1 } },
+      );
+      if (saved.modifiedCount) {
+        Object.assign(data, nextData);
+        rev += 1;
+        console.log(`Upgraded saved menu for restaurant ${req.user.restaurantId} to the Craving Point website catalog`);
+      } else {
+        const latest = await states.findOne({ restaurantId: req.user.restaurantId });
+        Object.assign(data, latest?.data || initialState);
+        rev = Number(latest?.rev) || 0;
+      }
+    }
+  }
   // photos that older versions stored inside the data are moved out in the background,
   // so loading never waits on uploads; clients pick up the new links on their next refresh
   if (q && req.user.role === 'restaurant_admin') moveImagesInBackground(req);
