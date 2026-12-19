@@ -1,0 +1,2870 @@
+[
+  {
+    "id": "combo-fries-chocolate",
+    "name": "Chicken Fries & Chocolate Combo",
+    "category": "Combo Offers",
+    "description": "1 chicken fries bowl + 1 chocolate classic bowl. FREE: 200 ml Campa Cola.",
+    "diet": "Non-Veg",
+    "price": 200,
+    "acPrice": 200,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 200,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 200
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer4.jpeg"
+  },
+  {
+    "id": "combo-khubus-party",
+    "name": "10 Khubus Shawarma Combo",
+    "category": "Combo Offers",
+    "description": "10 Khubus chicken shawarmas. FREE: 1 litre Campa Cola.",
+    "diet": "Non-Veg",
+    "price": 500,
+    "acPrice": 500,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 500,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 500
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer18.jpeg"
+  },
+  {
+    "id": "combo-kitkat-duo",
+    "name": "KitKat Large Bowl Combo",
+    "category": "Combo Offers",
+    "description": "2 large KitKat chocolate bowls. FREE: 1 classic chocolate bowl.",
+    "diet": "Veg",
+    "price": 300,
+    "acPrice": 300,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 300,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 300
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer20.jpeg"
+  },
+  {
+    "id": "combo-classic-duo",
+    "name": "Classic Chocolate & Waffle Combo",
+    "category": "Combo Offers",
+    "description": "2 classic chocolate bowls. FREE: 1 slice classic waffle.",
+    "diet": "Veg",
+    "price": 180,
+    "acPrice": 180,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 180,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 180
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer20.jpeg"
+  },
+  {
+    "id": "combo-five-bowls",
+    "name": "Five Chocolate Bowls Combo",
+    "category": "Combo Offers",
+    "description": "5 small bowls: Oreo, KitKat, Ferrero Rocher, almond chocolate and Biscoff. FREE: 2 classic waffle slices + 6 classic chocolate pancakes.",
+    "diet": "Veg",
+    "price": 630,
+    "acPrice": 630,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 630,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 630
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer15.jpeg"
+  },
+  {
+    "id": "combo-shawarma-party",
+    "name": "Shawarma Snack Combo — Buy 5 Get 1 Free",
+    "category": "Combo Offers",
+    "description": "6 complete combos for the price of 5 (₹140 each). Includes 6 chicken shawarmas + 6 small chocolate bowls + 6 Campa Colas (200 ml each). The sixth combo is FREE.",
+    "diet": "Non-Veg",
+    "price": 700,
+    "acPrice": 700,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 700,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 700
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer16.jpeg"
+  },
+  {
+    "id": "combo-chicken-lovers",
+    "name": "Chicken Lover’s Combo",
+    "category": "Combo Offers",
+    "description": "1 open shawarma bowl + 1 Romali roti chicken shawarma + 1 Khubus chicken shawarma + 1 chicken fries bowl. FREE: 2 Campa Colas (200 ml each) + 2 water bottles (500 ml each).",
+    "diet": "Non-Veg",
+    "price": 370,
+    "acPrice": 370,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 370,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 370
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer28.jpeg"
+  },
+  {
+    "id": "combo-dessert-trio",
+    "name": "Classic, Biscoff & Ferrero Combo",
+    "category": "Combo Offers",
+    "description": "3 small bowls: classic chocolate, Biscoff and Ferrero Rocher. FREE: 1 classic waffle slice + 6 classic pancakes + 200 ml Campa Cola.",
+    "diet": "Veg",
+    "price": 400,
+    "acPrice": 400,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 400,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 400
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer27.jpeg"
+  },
+  {
+    "id": "combo-fries-party",
+    "name": "Chicken Fries Combo — Buy 5 Get 1 Free",
+    "category": "Combo Offers",
+    "description": "6 complete combos for the price of 5 (₹200 each). Includes 6 chicken fries bowls + 6 chocolate classic bowls + 6 Campa Colas (200 ml each). The sixth combo is FREE.",
+    "diet": "Non-Veg",
+    "price": 1000,
+    "acPrice": 1000,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 1000,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 1000
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer13.jpeg"
+  },
+  {
+    "id": "combo-shawarma-dessert",
+    "name": "Shawarma, Waffle & Pancake Combo",
+    "category": "Combo Offers",
+    "description": "1 chicken shawarma + 1 classic waffle slice + 1 classic chocolate bowl + 6 classic pancakes + 200 ml Campa Cola. FREE: 500 ml water bottle.",
+    "diet": "Non-Veg",
+    "price": 220,
+    "acPrice": 220,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 220,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 220
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/offer9.jpeg"
+  },
+  {
+    "id": "waffle-chocolate-classic",
+    "name": "Waffle Chocolate Classic",
+    "category": "Waffle",
+    "description": "Pressed to order, drizzled warm. A Belgian waffle slice under a heavy chocolate drizzle.",
+    "diet": "Veg",
+    "price": 45,
+    "acPrice": 45,
+    "prices": {
+      "half": 45,
+      "full": 70
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 45,
+        "full": 70,
+        "price": null,
+        "acHalf": 45,
+        "acFull": 70,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/gallery3-1152.webp"
+  },
+  {
+    "id": "waffle-dark-white",
+    "name": "Waffle Dark & White Chocolate",
+    "category": "Waffle",
+    "description": "Swirled dark and white couverture, poured warm at the pass.",
+    "diet": "Veg",
+    "price": 65,
+    "acPrice": 65,
+    "prices": {
+      "half": 65,
+      "full": 85
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 65,
+        "full": 85,
+        "price": null,
+        "acHalf": 65,
+        "acFull": 85,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/waffle-dark-white.png"
+  },
+  {
+    "id": "waffle-dark-delight",
+    "name": "Waffle Dark Delight",
+    "category": "Waffle",
+    "description": "Dark chocolate lovers pick. Silky, bitter-sweet, poured warm.",
+    "diet": "Veg",
+    "price": 70,
+    "acPrice": 70,
+    "prices": {
+      "half": 70,
+      "full": 95
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 70,
+        "full": 95,
+        "price": null,
+        "acHalf": 70,
+        "acFull": 95,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-dark-delight-1152.webp"
+  },
+  {
+    "id": "waffle-triple-chocolate",
+    "name": "Triple Chocolate Waffle",
+    "category": "Waffle",
+    "description": "Milk, dark and white chocolate on one pressed slice.",
+    "diet": "Veg",
+    "price": 80,
+    "acPrice": 80,
+    "prices": {
+      "half": 80,
+      "full": 95
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 80,
+        "full": 95,
+        "price": null,
+        "acHalf": 80,
+        "acFull": 95,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-triple-chocolate-1152.webp"
+  },
+  {
+    "id": "waffle-almond-chocolate",
+    "name": "Almond Chocolate Waffle",
+    "category": "Waffle",
+    "description": "Roasted almond crunch over warm chocolate on a fresh waffle.",
+    "diet": "Veg",
+    "price": 95,
+    "acPrice": 95,
+    "prices": {
+      "half": 95,
+      "full": 100
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 95,
+        "full": 100,
+        "price": null,
+        "acHalf": 95,
+        "acFull": 100,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-almond-chocolate-1152.webp"
+  },
+  {
+    "id": "waffle-brownie",
+    "name": "Brownie Chocolate Waffle",
+    "category": "Waffle",
+    "description": "Fudgy brownie chunks folded into the chocolate drizzle.",
+    "diet": "Veg",
+    "price": 65,
+    "acPrice": 65,
+    "prices": {
+      "half": 65,
+      "full": 120
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 65,
+        "full": 120,
+        "price": null,
+        "acHalf": 65,
+        "acFull": 120,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-brownie-1152.webp"
+  },
+  {
+    "id": "waffle-ice-cream",
+    "name": "Ice Cream Chocolate Waffle",
+    "category": "Waffle",
+    "description": "A scoop of ice cream melting over a warm chocolate waffle.",
+    "diet": "Veg",
+    "price": 85,
+    "acPrice": 85,
+    "prices": {
+      "half": 85,
+      "full": 130
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 85,
+        "full": 130,
+        "price": null,
+        "acHalf": 85,
+        "acFull": 130,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-ice-cream-1152.webp"
+  },
+  {
+    "id": "waffle-vanilla",
+    "name": "Vanilla Chocolate Waffle",
+    "category": "Waffle",
+    "description": "Vanilla-spiked drizzle over a golden, buttery waffle.",
+    "diet": "Veg",
+    "price": 85,
+    "acPrice": 85,
+    "prices": {
+      "half": 85,
+      "full": 95
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 85,
+        "full": 95,
+        "price": null,
+        "acHalf": 85,
+        "acFull": 95,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-vanilla-1152.webp"
+  },
+  {
+    "id": "waffle-sandwich",
+    "name": "Waffle Chocolate Sandwich",
+    "category": "Waffle",
+    "description": "Two pressed slices, chocolate in the middle. Eaten like a sandwich, tastes like dessert.",
+    "diet": "Veg",
+    "price": 100,
+    "acPrice": 100,
+    "prices": {
+      "half": 100,
+      "full": 120
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 100,
+        "full": 120,
+        "price": null,
+        "acHalf": 100,
+        "acFull": 120,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-sandwich-1152.webp"
+  },
+  {
+    "id": "waffle-sandwich-icecream",
+    "name": "Waffle Sandwich with Ice Cream",
+    "category": "Waffle",
+    "description": "The sandwich, upped with a cold scoop between the slices.",
+    "diet": "Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": {
+      "half": 120,
+      "full": 150
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 120,
+        "full": 150,
+        "price": null,
+        "acHalf": 120,
+        "acFull": 150,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-sandwich-icecream-1152.webp"
+  },
+  {
+    "id": "waffle-sandwich-triple",
+    "name": "Waffle Sandwich (Triple Chocolate)",
+    "category": "Waffle",
+    "description": "Three chocolates stacked in a pressed sandwich.",
+    "diet": "Veg",
+    "price": 130,
+    "acPrice": 130,
+    "prices": {
+      "half": 130,
+      "full": 150
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 130,
+        "full": 150,
+        "price": null,
+        "acHalf": 130,
+        "acFull": 150,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-sandwich-triple-1152.webp"
+  },
+  {
+    "id": "waffle-sandwich-full",
+    "name": "Waffle Sandwich, Ice Cream & Triple Chocolate",
+    "category": "Waffle",
+    "description": "The full stack — sandwich, ice cream, triple chocolate. Go big.",
+    "diet": "Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": {
+      "half": 150,
+      "full": 160
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 150,
+        "full": 160,
+        "price": null,
+        "acHalf": 150,
+        "acFull": 160,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-sandwich-full-1152.webp"
+  },
+  {
+    "id": "waffle-kitkat",
+    "name": "Kit Kat Waffle",
+    "category": "Waffle",
+    "description": "Snapped Kit Kat pieces over a warm chocolate waffle.",
+    "diet": "Veg",
+    "price": 70,
+    "acPrice": 70,
+    "prices": {
+      "half": 70,
+      "full": 100
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 70,
+        "full": 100,
+        "price": null,
+        "acHalf": 70,
+        "acFull": 100,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-kitkat-1152.webp"
+  },
+  {
+    "id": "waffle-oreo",
+    "name": "Oreo Waffle",
+    "category": "Waffle",
+    "description": "Oreo chunks and crumbs dusted over chocolate.",
+    "diet": "Veg",
+    "price": 75,
+    "acPrice": 75,
+    "prices": {
+      "half": 75,
+      "full": 100
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 75,
+        "full": 100,
+        "price": null,
+        "acHalf": 75,
+        "acFull": 100,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-oreo-1152.webp"
+  },
+  {
+    "id": "waffle-ferrero",
+    "name": "Ferrero Rocher Waffle",
+    "category": "Waffle",
+    "description": "Ferrero Rocher crumble and hazelnut chocolate over the waffle.",
+    "diet": "Veg",
+    "price": 160,
+    "acPrice": 160,
+    "prices": {
+      "half": 160,
+      "full": 200
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 160,
+        "full": 200,
+        "price": null,
+        "acHalf": 160,
+        "acFull": 200,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/gallery2-1152.webp"
+  },
+  {
+    "id": "waffle-biscoff",
+    "name": "Biscoff Waffle",
+    "category": "Waffle",
+    "description": "Caramelised biscuit spread and biscuit crumble over chocolate.",
+    "diet": "Veg",
+    "price": 100,
+    "acPrice": 100,
+    "prices": {
+      "half": 100,
+      "full": 200
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 100,
+        "full": 200,
+        "price": null,
+        "acHalf": 100,
+        "acFull": 200,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-biscoff-1152.webp"
+  },
+  {
+    "id": "waffle-pistachio",
+    "name": "Waffle Pistachio",
+    "category": "Waffle",
+    "description": "Pistachio crumble, the sleeper hit of the counter.",
+    "diet": "Veg",
+    "price": 85,
+    "acPrice": 85,
+    "prices": {
+      "half": 85,
+      "full": 150
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 85,
+        "full": 150,
+        "price": null,
+        "acHalf": 85,
+        "acFull": 150,
+        "acPrice": null,
+        "halfLabel": "Slice 1",
+        "fullLabel": "Slice 2"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-pistachio-1152.webp"
+  },
+  {
+    "id": "waffle-cake-overloaded",
+    "name": "Waffle Cake (Overloaded)",
+    "category": "Waffle",
+    "description": "Everything at once. The counter favourite. Priced as printed.",
+    "diet": "Veg",
+    "price": 250,
+    "acPrice": 250,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 250,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 250
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/waffle-cake-overloaded-1152.webp"
+  },
+  {
+    "id": "bowl-chocolate-classic",
+    "name": "Chocolate Classic Bowl",
+    "category": "Chocolate Bowl",
+    "description": "Kraft tub filled to the rim with chocolate chunks, wafers and sauce.",
+    "diet": "Veg",
+    "price": 90,
+    "acPrice": 90,
+    "prices": {
+      "half": 90,
+      "full": 140
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 90,
+        "full": 140,
+        "price": null,
+        "acHalf": 90,
+        "acFull": 140,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/gallery4-1152.webp"
+  },
+  {
+    "id": "bowl-dark-chocolate",
+    "name": "Dark Chocolate Bowl",
+    "category": "Chocolate Bowl",
+    "description": "Dark couverture, chocolate chunks, all the way through.",
+    "diet": "Veg",
+    "price": 110,
+    "acPrice": 110,
+    "prices": {
+      "half": 110,
+      "full": 145
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 110,
+        "full": 145,
+        "price": null,
+        "acHalf": 110,
+        "acFull": 145,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bowl-dark-chocolate-1152.webp"
+  },
+  {
+    "id": "bowl-triple-chocolate",
+    "name": "Triple Chocolate Bowl",
+    "category": "Chocolate Bowl",
+    "description": "Milk, dark and white layers in one loaded tub.",
+    "diet": "Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": {
+      "half": 120,
+      "full": 150
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 120,
+        "full": 150,
+        "price": null,
+        "acHalf": 120,
+        "acFull": 150,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bowl-triple-chocolate-1152.webp"
+  },
+  {
+    "id": "bowl-milkst",
+    "name": "Milkst Chocolate Bowl",
+    "category": "Chocolate Bowl",
+    "description": "Milkiest chocolate on the counter, built to the rim.",
+    "diet": "Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": {
+      "half": 150,
+      "full": 200
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 150,
+        "full": 200,
+        "price": null,
+        "acHalf": 150,
+        "acFull": 200,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bowl-milkst-1152.webp"
+  },
+  {
+    "id": "bowl-dark-delight",
+    "name": "Dark Delight Bowl",
+    "category": "Chocolate Bowl",
+    "description": "The dark-chocolate lovers bowl, loaded.",
+    "diet": "Veg",
+    "price": 100,
+    "acPrice": 100,
+    "prices": {
+      "half": 100,
+      "full": 150
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 100,
+        "full": 150,
+        "price": null,
+        "acHalf": 100,
+        "acFull": 150,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bowl-dark-delight-1152.webp"
+  },
+  {
+    "id": "bowl-roasted-almond",
+    "name": "Roasted Almond Classic Bowl",
+    "category": "Chocolate Bowl",
+    "description": "Roasted almonds over chocolate in a customised tub.",
+    "diet": "Veg",
+    "price": 110,
+    "acPrice": 110,
+    "prices": {
+      "half": 110,
+      "full": 150
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 110,
+        "full": 150,
+        "price": null,
+        "acHalf": 110,
+        "acFull": 150,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bowl-roasted-almond-1152.webp"
+  },
+  {
+    "id": "bowl-kitkat",
+    "name": "KitKat Bowl",
+    "category": "Chocolate Bowl",
+    "description": "KitKat pieces snapped into a filled-to-the-rim tub.",
+    "diet": "Veg",
+    "price": 110,
+    "acPrice": 110,
+    "prices": {
+      "half": 110,
+      "full": 150
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 110,
+        "full": 150,
+        "price": null,
+        "acHalf": 110,
+        "acFull": 150,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bowl-kitkat-1152.webp"
+  },
+  {
+    "id": "bowl-oreo",
+    "name": "Oreo Bowl",
+    "category": "Chocolate Bowl",
+    "description": "Oreo halved, crumbed and layered through chocolate.",
+    "diet": "Veg",
+    "price": 110,
+    "acPrice": 110,
+    "prices": {
+      "half": 110,
+      "full": 160
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 110,
+        "full": 160,
+        "price": null,
+        "acHalf": 110,
+        "acFull": 160,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/gallery1-1152.webp"
+  },
+  {
+    "id": "bowl-strawberry",
+    "name": "Strawberry Spread Bowl",
+    "category": "Chocolate Bowl",
+    "description": "Strawberry spread swirled through a chocolate tub.",
+    "diet": "Veg",
+    "price": 100,
+    "acPrice": 100,
+    "prices": {
+      "half": 100,
+      "full": 150
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 100,
+        "full": 150,
+        "price": null,
+        "acHalf": 100,
+        "acFull": 150,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bowl-strawberry-1152.webp"
+  },
+  {
+    "id": "bowl-ferrero",
+    "name": "Ferrero Rocher Bowl",
+    "category": "Chocolate Bowl",
+    "description": "Ferrero Rocher, hazelnut cream, to the rim.",
+    "diet": "Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": {
+      "half": 150,
+      "full": 200
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 150,
+        "full": 200,
+        "price": null,
+        "acHalf": 150,
+        "acFull": 200,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bowl-ferrero-1152.webp"
+  },
+  {
+    "id": "bowl-biscoff",
+    "name": "Biscoff Bowl",
+    "category": "Chocolate Bowl",
+    "description": "Caramelised biscuit spread and crumble. The big one.",
+    "diet": "Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": {
+      "half": 150,
+      "full": 250
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 150,
+        "full": 250,
+        "price": null,
+        "acHalf": 150,
+        "acFull": 250,
+        "acPrice": null,
+        "halfLabel": "Small",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bowl-biscoff-1152.webp"
+  },
+  {
+    "id": "pancake-classic",
+    "name": "Pan Cake Classic",
+    "category": "Pan Cake",
+    "description": "Off the plate in stacks, sticks and bowls. The classic.",
+    "diet": "Veg",
+    "price": 45,
+    "acPrice": 45,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 45,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 45
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-classic-1152.webp"
+  },
+  {
+    "id": "pancake-dark-white",
+    "name": "Pan Cake Dark & White",
+    "category": "Pan Cake",
+    "description": "Dark and white chocolate over a stack.",
+    "diet": "Veg",
+    "price": 65,
+    "acPrice": 65,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 65,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 65
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-dark-white-1152.webp"
+  },
+  {
+    "id": "pancake-dark-delight",
+    "name": "Pan Cake Dark Delight",
+    "category": "Pan Cake",
+    "description": "Deep dark chocolate on a warm stack.",
+    "diet": "Veg",
+    "price": 70,
+    "acPrice": 70,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 70,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 70
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-dark-delight-1152.webp"
+  },
+  {
+    "id": "pancake-stick",
+    "name": "Pan Cake Stick",
+    "category": "Pan Cake",
+    "description": "Pan cake on a stick, for walking purposes.",
+    "diet": "Veg",
+    "price": 50,
+    "acPrice": 50,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 50,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 50
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-stick-1152.webp"
+  },
+  {
+    "id": "pancake-bowl",
+    "name": "Pan Cake Bowl",
+    "category": "Pan Cake",
+    "description": "Pan cake bites in a loaded bowl.",
+    "diet": "Veg",
+    "price": 95,
+    "acPrice": 95,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 95,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 95
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-bowl-1152.webp"
+  },
+  {
+    "id": "pancake-triple-chocolate",
+    "name": "Triple Chocolate Pan Cake",
+    "category": "Pan Cake",
+    "description": "Three chocolates over the stack.",
+    "diet": "Veg",
+    "price": 100,
+    "acPrice": 100,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 100,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 100
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-triple-chocolate-1152.webp"
+  },
+  {
+    "id": "pancake-roasted-almond",
+    "name": "Roasted Almond Pan Cake",
+    "category": "Pan Cake",
+    "description": "Almonds over chocolate pan cake.",
+    "diet": "Veg",
+    "price": 110,
+    "acPrice": 110,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 110,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 110
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-roasted-almond-1152.webp"
+  },
+  {
+    "id": "pancake-biscoff",
+    "name": "Biscoff Pan Cake",
+    "category": "Pan Cake",
+    "description": "Biscoff spread and crumble over a stack.",
+    "diet": "Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 120,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 120
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-biscoff-1152.webp"
+  },
+  {
+    "id": "pancake-overload",
+    "name": "Over Load Pan Cake",
+    "category": "Pan Cake",
+    "description": "Everything loaded. Overloaded.",
+    "diet": "Veg",
+    "price": 220,
+    "acPrice": 220,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 220,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 220
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-overload-1152.webp"
+  },
+  {
+    "id": "pancake-crepe",
+    "name": "Crepe Pan Cake",
+    "category": "Pan Cake",
+    "description": "Thin, crepe-style, rolled and drizzled.",
+    "diet": "Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 120,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 120
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/pancake-crepe-1152.webp"
+  },
+  {
+    "id": "brownie-bite-classic",
+    "name": "Chocolate Brownie Bite (Bowl) Classic",
+    "category": "Brownie",
+    "description": "Brownie bites in a bowl, classic chocolate.",
+    "diet": "Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/brownie-bite-classic-1152.webp"
+  },
+  {
+    "id": "brownie-oreo",
+    "name": "Oreo Brownie Bite",
+    "category": "Brownie",
+    "description": "Brownie bites loaded with Oreo.",
+    "diet": "Veg",
+    "price": 180,
+    "acPrice": 180,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 180,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 180
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/brownie-oreo-1152.webp"
+  },
+  {
+    "id": "brownie-kitkat",
+    "name": "KitKat Brownie Bite",
+    "category": "Brownie",
+    "description": "KitKat studded brownie bites.",
+    "diet": "Veg",
+    "price": 165,
+    "acPrice": 165,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 165,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 165
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/brownie-kitkat-1152.webp"
+  },
+  {
+    "id": "brownie-triple-chocolate",
+    "name": "Triple Chocolate Brownie Bite",
+    "category": "Brownie",
+    "description": "Triple chocolate, brownie bites in a bowl.",
+    "diet": "Veg",
+    "price": 160,
+    "acPrice": 160,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 160,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 160
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/brownie-triple-chocolate-1152.webp"
+  },
+  {
+    "id": "brownie-ferrero",
+    "name": "Ferrero Rocher Bite",
+    "category": "Brownie",
+    "description": "Ferrero Rocher over brownie bites.",
+    "diet": "Veg",
+    "price": 200,
+    "acPrice": 200,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 200,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 200
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/brownie-ferrero-1152.webp"
+  },
+  {
+    "id": "brownie-overloaded",
+    "name": "Brownie Bite Over Loaded",
+    "category": "Brownie",
+    "description": "Brownie bites, everything loaded.",
+    "diet": "Veg",
+    "price": 180,
+    "acPrice": 180,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 180,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 180
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/brownie-overloaded-1152.webp"
+  },
+  {
+    "id": "brownie-kitkat-tub",
+    "name": "KitKat Brownie Tub",
+    "category": "Brownie",
+    "description": "A full tub of KitKat brownie.",
+    "diet": "Veg",
+    "price": 280,
+    "acPrice": 280,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 280,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 280
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/brownie-kitkat-tub-1152.webp"
+  },
+  {
+    "id": "sundae-waffle",
+    "name": "Waffle Sundae",
+    "category": "Craving Special",
+    "description": "The signature house sundae. What the counter is known for.",
+    "diet": "Veg",
+    "price": 250,
+    "acPrice": 250,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 250,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 250
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/sundae-waffle-1152.webp"
+  },
+  {
+    "id": "sundae-oreo",
+    "name": "Oreo Sundae",
+    "category": "Craving Special",
+    "description": "Oreo-loaded house sundae.",
+    "diet": "Veg",
+    "price": 280,
+    "acPrice": 280,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 280,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 280
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/sundae-oreo-1152.webp"
+  },
+  {
+    "id": "sundae-kitkat",
+    "name": "Kit Kat Sundae",
+    "category": "Craving Special",
+    "description": "Kit Kat pieces over the house sundae.",
+    "diet": "Veg",
+    "price": 260,
+    "acPrice": 260,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 260,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 260
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/sundae-kitkat-1152.webp"
+  },
+  {
+    "id": "sundae-pancake",
+    "name": "Pan Cake Sundae",
+    "category": "Craving Special",
+    "description": "Pan cake pieces under the sundae.",
+    "diet": "Veg",
+    "price": 250,
+    "acPrice": 250,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 250,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 250
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/sundae-pancake-1152.webp"
+  },
+  {
+    "id": "sundae-brownie",
+    "name": "Brownie Sundae",
+    "category": "Craving Special",
+    "description": "Brownie chunks with the house sundae.",
+    "diet": "Veg",
+    "price": 280,
+    "acPrice": 280,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 280,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 280
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/sundae-brownie-1152.webp"
+  },
+  {
+    "id": "bombolone-classic",
+    "name": "Bombolone (Classic Chocolate)",
+    "category": "Bombolone",
+    "description": "Sugar-dusted, filled to order. 3 pieces.",
+    "diet": "Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 120,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 120
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bombolone-classic-1152.webp"
+  },
+  {
+    "id": "bombolone-triple",
+    "name": "Bombolone (Triple Chocolate)",
+    "category": "Bombolone",
+    "description": "Triple chocolate filled doughnuts. 3 pieces.",
+    "diet": "Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/bombolone-triple-1152.webp"
+  },
+  {
+    "id": "churro-classic",
+    "name": "Churro (Classic Chocolate)",
+    "category": "Churro",
+    "description": "Ridged, fried to order, dipped deep. 5 pieces.",
+    "diet": "Veg",
+    "price": 90,
+    "acPrice": 90,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 90,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 90
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/churro-classic-1152.webp"
+  },
+  {
+    "id": "churro-triple",
+    "name": "Churro (Triple Chocolate)",
+    "category": "Churro",
+    "description": "Triple chocolate churros. 5 pieces.",
+    "diet": "Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/churro-triple-1152.webp"
+  },
+  {
+    "id": "cake-biscoff",
+    "name": "Biscoff Cake",
+    "category": "Cake",
+    "description": "Caramelised biscuit cake, baked off the counter.",
+    "diet": "Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/cake-biscoff-1152.webp"
+  },
+  {
+    "id": "cold-coffee",
+    "name": "Cold Coffee",
+    "category": "Beverages",
+    "description": "Creamy chilled coffee blended for a rich café finish.",
+    "diet": "Veg",
+    "price": 99,
+    "acPrice": 99,
+    "prices": {
+      "half": 99,
+      "full": 139
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 99,
+        "full": 139,
+        "price": null,
+        "acHalf": 99,
+        "acFull": 139,
+        "acPrice": null,
+        "halfLabel": "Regular",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/cold-coffee-1152.webp",
+    "addOns": [
+      {
+        "id": "addon-ice-cream",
+        "name": "Ice Cream Scoop",
+        "price": 40
+      },
+      {
+        "id": "addon-extra-shot",
+        "name": "Extra Shot",
+        "price": 30
+      }
+    ]
+  },
+  {
+    "id": "veg-burger",
+    "name": "Veg Burger",
+    "category": "Burgers",
+    "description": "Crispy patty, lettuce, onion and our house burger sauce in a soft toasted bun.",
+    "diet": "Veg",
+    "price": 129,
+    "acPrice": 129,
+    "prices": {
+      "half": 129,
+      "full": 189
+    },
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": 129,
+        "full": 189,
+        "price": null,
+        "acHalf": 129,
+        "acFull": 189,
+        "acPrice": null,
+        "halfLabel": "Single",
+        "fullLabel": "Double"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/veg-burger-1152.webp",
+    "addOns": [
+      {
+        "id": "addon-cheese",
+        "name": "Extra Cheese",
+        "price": 40
+      },
+      {
+        "id": "addon-sauce",
+        "name": "Extra Sauce",
+        "price": 25
+      },
+      {
+        "id": "addon-jalapeno",
+        "name": "Jalapeños",
+        "price": 30
+      }
+    ]
+  },
+  {
+    "id": "double-cheese-burger",
+    "name": "Double Cheese Burger",
+    "category": "Burgers",
+    "description": "Two juicy patties layered with melted cheese and grilled onions. Pure indulgence.",
+    "diet": "Non-Veg",
+    "price": 189,
+    "acPrice": 189,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 189,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 189
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/double-cheese-burger-1152.webp",
+    "addOns": [
+      {
+        "id": "addon-cheese",
+        "name": "Extra Cheese",
+        "price": 40
+      },
+      {
+        "id": "addon-sauce",
+        "name": "Extra Sauce",
+        "price": 25
+      },
+      {
+        "id": "addon-extra-patty",
+        "name": "Extra Patty",
+        "price": 70
+      }
+    ]
+  },
+  {
+    "id": "chicken-roll",
+    "name": "Chicken Roll",
+    "category": "Rolls",
+    "description": "Freshly prepared chicken roll with crunchy veg and signature sauce, rolled hot on the tawa.",
+    "diet": "Non-Veg",
+    "price": 109,
+    "acPrice": 109,
+    "prices": {
+      "half": 109,
+      "full": 139
+    },
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": 109,
+        "full": 139,
+        "price": null,
+        "acHalf": 109,
+        "acFull": 139,
+        "acPrice": null,
+        "halfLabel": "Regular",
+        "fullLabel": "Large"
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/chicken-roll-1152.webp",
+    "addOns": [
+      {
+        "id": "addon-extra-chicken",
+        "name": "Extra Chicken",
+        "price": 70
+      },
+      {
+        "id": "addon-extra-sauce",
+        "name": "Extra Sauce",
+        "price": 25
+      },
+      {
+        "id": "addon-extra-cheese",
+        "name": "Extra Cheese",
+        "price": 40
+      }
+    ]
+  },
+  {
+    "id": "paneer-sandwich",
+    "name": "Paneer Sandwich",
+    "category": "Starters",
+    "description": "Grilled paneer with mint mayo and crunchy greens in a buttery toasted sandwich.",
+    "diet": "Veg",
+    "price": 149,
+    "acPrice": 149,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 149,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 149
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/paneer-sandwich-1152.webp",
+    "addOns": [
+      {
+        "id": "addon-cheese",
+        "name": "Extra Cheese",
+        "price": 40
+      },
+      {
+        "id": "addon-mint-mayo",
+        "name": "Mint Mayo",
+        "price": 25
+      }
+    ]
+  },
+  {
+    "id": "chilli-fries",
+    "name": "Chilli Fries",
+    "category": "Starters",
+    "description": "Loaded fries with melted cheese, peri peri dust and fresh herbs.",
+    "diet": "Veg",
+    "price": 119,
+    "acPrice": 119,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 119,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 119
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/chilli-fries-1152.webp",
+    "addOns": [
+      {
+        "id": "addon-cheese",
+        "name": "Extra Cheese",
+        "price": 40
+      },
+      {
+        "id": "addon-peri-peri",
+        "name": "Peri Peri Dust",
+        "price": 15
+      }
+    ]
+  },
+  {
+    "id": "veg-noodles",
+    "name": "Veg Noodles",
+    "category": "Main Course",
+    "description": "Stir-fried noodles with vibrant veggies and a smoky wok sauce.",
+    "diet": "Veg",
+    "price": 159,
+    "acPrice": 159,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 159,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 159
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/veg-noodles-1152.webp",
+    "addOns": [
+      {
+        "id": "addon-extra-veg",
+        "name": "Extra Veggies",
+        "price": 30
+      },
+      {
+        "id": "addon-sauce",
+        "name": "Extra Sauce",
+        "price": 25
+      }
+    ]
+  },
+  {
+    "id": "classic-thali",
+    "name": "Classic Thali",
+    "category": "Main Course",
+    "description": "A satisfying mix of main, side and dessert for one — the full Craving Point meal.",
+    "diet": "Veg",
+    "price": 259,
+    "acPrice": 259,
+    "prices": null,
+    "variants": [
+      {
+        "key": "veg",
+        "label": "Veg",
+        "diet": "Veg",
+        "half": null,
+        "full": null,
+        "price": 259,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 259
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/classic-thali-1152.webp",
+    "addOns": [
+      {
+        "id": "addon-extra-rice",
+        "name": "Extra Rice",
+        "price": 40
+      },
+      {
+        "id": "addon-extra-gravy",
+        "name": "Extra Gravy",
+        "price": 30
+      }
+    ]
+  },
+  {
+    "id": "chicken-bowl",
+    "name": "Chicken Bowl",
+    "category": "Rice",
+    "description": "Steamed rice topped with juicy chicken, herbs and our house-made gravy.",
+    "diet": "Non-Veg",
+    "price": 179,
+    "acPrice": 179,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 179,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 179
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/chicken-bowl-1152.webp",
+    "addOns": [
+      {
+        "id": "addon-extra-chicken",
+        "name": "Extra Chicken",
+        "price": 70
+      },
+      {
+        "id": "addon-extra-gravy",
+        "name": "Extra Gravy",
+        "price": 30
+      },
+      {
+        "id": "addon-extra-cheese",
+        "name": "Extra Cheese",
+        "price": 40
+      }
+    ]
+  },
+  {
+    "id": "shawarma-chicken-nachos-bowl",
+    "name": "Chicken Nachos Shawarma Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Chicken shawarma, crunchy nachos and creamy house sauces.",
+    "diet": "Non-Veg",
+    "price": 250,
+    "acPrice": 250,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 250,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 250
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-nachos-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-lays-bowl",
+    "name": "Chicken Lays Shawarma Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Loaded chicken shawarma with crisp potato chips and sauces.",
+    "diet": "Non-Veg",
+    "price": 250,
+    "acPrice": 250,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 250,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 250
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-lays-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-kurkure-bowl",
+    "name": "Chicken Kurkure Shawarma Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Spiced chicken shawarma loaded with crunchy Kurkure-style bites.",
+    "diet": "Non-Veg",
+    "price": 250,
+    "acPrice": 250,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 250,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 250
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-kurkure-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-cheese-loaded-bowl",
+    "name": "Chicken Cheese Loaded Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Chicken shawarma and fries under a generous melted cheese sauce.",
+    "diet": "Non-Veg",
+    "price": 250,
+    "acPrice": 250,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 250,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 250
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-cheese-loaded-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-chatpatta-bowl",
+    "name": "Chicken Chatpatta Shawarma Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Tangy, spiced chicken shawarma with fresh vegetables and sauces.",
+    "diet": "Non-Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-chatpatta-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-malai-cheese-bowl",
+    "name": "Chicken Malai Cheese Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Creamy chicken shawarma bowl finished with a smooth cheese sauce.",
+    "diet": "Non-Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-malai-cheese-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-cheese-tandoori-bowl",
+    "name": "Chicken Cheese Tandoori Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Tandoori chicken shawarma with cheese sauce, onions and herbs.",
+    "diet": "Non-Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-cheese-tandoori-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-cheese-bbq-bowl",
+    "name": "Chicken Cheese BBQ Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Smoky barbecue chicken shawarma with creamy cheese sauce.",
+    "diet": "Non-Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-cheese-bbq-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-fries-bowl",
+    "name": "Chicken Fries Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Crisp fries, chicken shawarma and house mayo in one bowl.",
+    "diet": "Non-Veg",
+    "price": 110,
+    "acPrice": 110,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 110,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 110
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-fries-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken",
+    "name": "Chicken Shawarma",
+    "category": "Rolls",
+    "description": "Warm wrap with roasted chicken, salad and creamy house sauce.",
+    "diet": "Non-Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 120,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 120
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-1152.webp"
+  },
+  {
+    "id": "shawarma-llb-chicken-loaded",
+    "name": "LLB Chicken Shawarma Loaded",
+    "category": "Rolls",
+    "description": "Extra-loaded chicken shawarma wrap with sauces and crisp vegetables.",
+    "diet": "Non-Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-llb-chicken-loaded-1152.webp"
+  },
+  {
+    "id": "shawarma-bbq-bowl",
+    "name": "BBQ Shawarma Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Smoky barbecue chicken shawarma bowl with creamy drizzle.",
+    "diet": "Non-Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-bbq-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-cheese-bowl",
+    "name": "Chicken Cheese Shawarma Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Chicken shawarma bowl piled with rich cheese sauce.",
+    "diet": "Non-Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-cheese-bowl-1152.webp"
+  },
+  {
+    "id": "shawarma-chicken-tandoori-bowl",
+    "name": "Chicken Tandoori Shawarma Bowl",
+    "category": "Shawarma Bowls",
+    "description": "Tandoori-spiced chicken shawarma with fresh salad and sauce.",
+    "diet": "Non-Veg",
+    "price": 150,
+    "acPrice": 150,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 150,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 150
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/shawarma-chicken-tandoori-bowl-1152.webp"
+  },
+  {
+    "id": "momo-chicken-steam",
+    "name": "Chicken Steam Momo",
+    "category": "Momos",
+    "description": "Six tender steamed chicken momos served with spicy chutney.",
+    "diet": "Non-Veg",
+    "price": 70,
+    "acPrice": 70,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 70,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 70
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/momo-chicken-steam-1152.webp"
+  },
+  {
+    "id": "momo-chicken-fry",
+    "name": "Chicken Fry Momo",
+    "category": "Momos",
+    "description": "Six crisp fried chicken momos with bold dipping chutney.",
+    "diet": "Non-Veg",
+    "price": 80,
+    "acPrice": 80,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 80,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 80
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/momo-chicken-fry-1152.webp"
+  },
+  {
+    "id": "momo-chicken-boom-boom",
+    "name": "Chicken Boom Boom Yellow Sauce Momo",
+    "category": "Momos",
+    "description": "Six chicken momos coated in creamy, spicy yellow boom boom sauce.",
+    "diet": "Non-Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 120,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 120
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "favorite": true,
+    "image": "https://cravingpoint.in/images/menu-generated/momo-chicken-boom-boom-1152.webp"
+  },
+  {
+    "id": "momo-chicken-tandoori-steam",
+    "name": "Chicken Steam Tandoori Sauce Momo",
+    "category": "Momos",
+    "description": "Six steamed chicken momos tossed in smoky tandoori sauce.",
+    "diet": "Non-Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 120,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 120
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/momo-chicken-tandoori-steam-1152.webp"
+  },
+  {
+    "id": "momo-chicken-chatpatta-steam",
+    "name": "Chicken Chatpata Steam Momo",
+    "category": "Momos",
+    "description": "Six steamed chicken momos in tangy chatpata masala sauce.",
+    "diet": "Non-Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 120,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 120
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/momo-chicken-chatpatta-steam-1152.webp"
+  },
+  {
+    "id": "momo-chicken-cheese-pasta",
+    "name": "Chicken Cheese White Pasta Sauce Momo",
+    "category": "Momos",
+    "description": "Six chicken momos in creamy white pasta cheese sauce.",
+    "diet": "Non-Veg",
+    "price": 120,
+    "acPrice": 120,
+    "prices": null,
+    "variants": [
+      {
+        "key": "chicken",
+        "label": "Chicken",
+        "diet": "Non-Veg",
+        "half": null,
+        "full": null,
+        "price": 120,
+        "acHalf": null,
+        "acFull": null,
+        "acPrice": 120
+      }
+    ],
+    "available": true,
+    "menuRev": 2,
+    "hideVariantSelector": true,
+    "image": "https://cravingpoint.in/images/menu-generated/momo-chicken-cheese-pasta-1152.webp"
+  }
+]
