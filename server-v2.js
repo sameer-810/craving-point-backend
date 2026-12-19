@@ -1962,7 +1962,7 @@ app.get('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
     }),
     data = q?.data || initialState;
   let rev = Number(q?.rev) || 0;
-  if (q && req.user.role === 'restaurant_admin') {
+  if (q) {
     const upgraded = migrateSavedMenu(data.menu);
     if (upgraded.changed) {
       const nextData = { ...data, menu: upgraded.menu };
