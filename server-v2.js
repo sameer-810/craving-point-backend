@@ -175,6 +175,21 @@ function migrateSavedMenu(menu) {
   const custom = saved.filter(dish => !legacyMenuId(dish) && !websiteMenuIds.has(String(dish.id)));
   return { menu: [...fresh, ...custom], changed: true };
 }
+async function migrateStoredMenu(restaurantId, current) {
+  let q = current;
+  for (let attempt = 0; q && attempt < 3; attempt++) {
+    const upgraded = migrateSavedMenu(q.data?.menu);
+    if (!upgraded.changed) return q;
+    const data = { ...(q.data || {}), menu: upgraded.menu };
+    const result = await states.updateOne(
+      { _id: q._id, rev: q.rev ?? null },
+      { $set: { data, updatedAt: new Date() }, $inc: { rev: 1 } },
+    );
+    if (result.modifiedCount) return { ...q, data, rev: (Number(q.rev) || 0) + 1 };
+    q = await states.findOne({ restaurantId });
+  }
+  return q;
+}
 let platformHash = bcrypt.hashSync(process.env.PLATFORM_ADMIN_PASSWORD, 12),
   platformSettings;
 async function init() {
@@ -1957,30 +1972,16 @@ function moveImagesInBackground(req) {
   })().catch(e => console.error('Image move failed:', e.message)).finally(() => imageMoves.delete(restaurantId));
 }
 app.get('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, async (req, res) => {
-  const q = await states.findOne({
-      restaurantId: req.user.restaurantId
-    }),
-    data = q?.data || initialState;
-  let rev = Number(q?.rev) || 0;
+  let q = await states.findOne({ restaurantId: req.user.restaurantId });
   if (q) {
-    const upgraded = migrateSavedMenu(data.menu);
-    if (upgraded.changed) {
-      const nextData = { ...data, menu: upgraded.menu };
-      const saved = await states.updateOne(
-        { restaurantId: req.user.restaurantId, rev: q.rev },
-        { $set: { data: nextData, updatedAt: new Date() }, $inc: { rev: 1 } },
-      );
-      if (saved.modifiedCount) {
-        Object.assign(data, nextData);
-        rev += 1;
-        console.log(`Upgraded saved menu for restaurant ${req.user.restaurantId} to the Craving Point website catalog`);
-      } else {
-        const latest = await states.findOne({ restaurantId: req.user.restaurantId });
-        Object.assign(data, latest?.data || initialState);
-        rev = Number(latest?.rev) || 0;
-      }
+    const before = Number(q.rev) || 0;
+    q = await migrateStoredMenu(req.user.restaurantId, q);
+    if ((Number(q?.rev) || 0) !== before) {
+      console.log(`Upgraded saved menu for restaurant ${req.user.restaurantId} to the Craving Point website catalog`);
     }
   }
+  const data = q?.data || initialState;
+  const rev = Number(q?.rev) || 0;
   // photos that older versions stored inside the data are moved out in the background,
   // so loading never waits on uploads; clients pick up the new links on their next refresh
   if (q && req.user.role === 'restaurant_admin') moveImagesInBackground(req);
@@ -2091,13 +2092,15 @@ app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
 
 // Revision of the saved data, so devices can check cheaply whether another device changed something.
 app.get('/api/state/rev', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, async (req, res) => {
-  const q = await states.findOne({
-    restaurantId: req.user.restaurantId
-  }, {
-    projection: {
-      rev: 1
-    }
+  const restaurantId = req.user.restaurantId;
+  let q = await states.findOne({ restaurantId }, {
+    projection: { rev: 1, 'data.menu.id': 1, 'data.menu.menuRev': 1 },
   });
+  if (q && migrateSavedMenu(q.data?.menu).changed) {
+    const current = await states.findOne({ restaurantId });
+    q = await migrateStoredMenu(restaurantId, current);
+    console.log(`Upgraded saved menu for restaurant ${restaurantId} to the Craving Point website catalog`);
+  }
   res.json({
     rev: Number(q?.rev) || 0
   });
