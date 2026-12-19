@@ -36,6 +36,9 @@ if (process.env.JWT_SECRET.length < 32) {
   console.error('JWT_SECRET must be at least 32 characters.');
   process.exit(1);
 }
+function isCloudinaryConfigured() {
+  return Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
+}
 const allowedOrigins = [...new Set([
   ...process.env.FRONTEND_ORIGIN.split(',').map(x => x.trim().replace(/\/+$/, '')).filter(Boolean),
   'https://craving-point-frontend.vercel.app'
@@ -51,7 +54,7 @@ if (!allowedOrigins.length || allowedOrigins.includes('*') || allowedOrigins.som
   console.error('FRONTEND_ORIGIN must contain exact HTTPS origins (wildcards and URL paths are not allowed).');
   process.exit(1);
 }
-if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+if (isCloudinaryConfigured()) {
   cloudinary.config({
     cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
     api_key: process.env.CLOUDINARY_API_KEY,
@@ -345,7 +348,7 @@ const upload = multer({
   }
 });
 app.post('/api/upload', auth, requireRole('restaurant_admin', 'restaurant_staff'), upload.single('image'), async (req, res) => {
-  if (!process.env.CLOUDINARY_CLOUD_NAME) {
+  if (!isCloudinaryConfigured()) {
     return res.status(503).json({
       error: 'Image upload is not configured. Contact support.'
     });
@@ -2002,7 +2005,10 @@ app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
   if (!d || !Array.isArray(d.menu) || !Array.isArray(d.inventory) || !Array.isArray(d.orders)) return res.status(400).json({
     error: 'State must include menu, inventory, and orders arrays.'
   });
-  // photos are stored separately (Cloudinary or the menu_images collection); the state keeps only their links
+  if (!isCloudinaryConfigured() && hasEmbeddedImage(d)) return res.status(503).json({
+    error: 'Cloudinary is not configured. Menu photos cannot be saved until Cloudinary is enabled.'
+  });
+  // Photos must be uploaded to Cloudinary; the state document stores only their links.
   try {
     await moveEmbeddedImages(d, src => storeImage(req, src));
   } catch (e) {
@@ -2011,6 +2017,9 @@ app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
       error: 'Could not save the dish photos. Please try again.'
     });
   }
+  if (hasEmbeddedImage(d)) return res.status(503).json({
+    error: 'A menu photo could not be moved to Cloudinary. No menu changes were saved; please try again.'
+  });
   // a phone may still hold bills the server already folded into day totals, so the raw upload may be larger
   if (JSON.stringify(d).length > 12000000) return res.status(413).json({
     error: 'Data is too large. Please contact support.'
@@ -2116,23 +2125,16 @@ function publicBase(req) {
 async function storeImage(req, src) {
   const img = parseImageDataUrl(src);
   if (!img) return '';
-  if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
-    const r = await cloudinary.uploader.upload(`data:${img.mime};base64,${img.buf.toString('base64')}`, {
-      resource_type: 'image',
-      folder: `al-farooq/${req.user.restaurantId}/menu`
-    });
-    return r.secure_url;
+  if (!isCloudinaryConfigured()) {
+    const error = new Error('Cloudinary is not configured; image data is not stored in MongoDB.');
+    error.status = 503;
+    throw error;
   }
-  const id = crypto.randomBytes(16).toString('hex');
-  await menuImages.insertOne({
-    _id: id,
-    restaurantId: req.user.restaurantId,
-    mime: img.mime,
-    data: img.buf,
-    size: img.buf.length,
-    createdAt: new Date()
+  const r = await cloudinary.uploader.upload(`data:${img.mime};base64,${img.buf.toString('base64')}`, {
+    resource_type: 'image',
+    folder: `craving-point/${req.user.restaurantId}/menu`
   });
-  return `${publicBase(req)}/api/images/${id}`;
+  return r.secure_url;
 }
 app.post('/api/images', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('image-upload', 60, 60000), async (req, res) => {
   if (req.user.role === 'restaurant_staff' && !(req.user.permissions || []).includes('menu')) return res.status(403).json({
@@ -2148,8 +2150,8 @@ app.post('/api/images', auth, requireRole('restaurant_admin', 'restaurant_staff'
     });
   } catch (e) {
     console.error('Image upload failed:', e.message);
-    res.status(500).json({
-      error: 'Could not upload the photo. Please try again.'
+    res.status(e.status || 500).json({
+      error: e.status === 503 ? e.message : 'Could not upload the photo. Please try again.'
     });
   }
 });
@@ -2168,6 +2170,69 @@ app.get('/api/images/:id', async (req, res) => {
   });
   res.send(Buffer.from(img.data.buffer ?? img.data));
 });
+function rewriteMongoImageLinks(data, imageId, cloudinaryUrl) {
+  let changed = false;
+  const marker = `/api/images/${imageId}`;
+  const replace = value => {
+    if (typeof value !== 'string' || !value.includes(marker)) return value;
+    changed = true;
+    return cloudinaryUrl;
+  };
+  for (const item of Array.isArray(data?.menu) ? data.menu : []) {
+    if (!item || typeof item !== 'object') continue;
+    item.image = replace(item.image);
+    if (item.variantImages && typeof item.variantImages === 'object') {
+      for (const key of Object.keys(item.variantImages)) item.variantImages[key] = replace(item.variantImages[key]);
+    }
+  }
+  return changed;
+}
+async function migrateMongoImagesToCloudinary() {
+  if (!isCloudinaryConfigured()) {
+    const count = await menuImages.countDocuments();
+    if (count) console.warn(`Cloudinary is not configured; ${count} legacy menu image(s) remain in MongoDB and new image uploads are disabled.`);
+    return;
+  }
+  const cursor = menuImages.find({});
+  let migratedCount = 0;
+  for await (const image of cursor) {
+    try {
+      const restaurantId = String(image.restaurantId || 'legacy');
+      const buffer = Buffer.from(image.data?.buffer ?? image.data);
+      const result = await cloudinary.uploader.upload(`data:${image.mime};base64,${buffer.toString('base64')}`, {
+        resource_type: 'image',
+        folder: `craving-point/${restaurantId}/menu`,
+        public_id: `legacy-mongo-${image._id}`,
+        overwrite: true,
+      });
+      let migrated = false;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const state = await states.findOne({ restaurantId: image.restaurantId });
+        if (!state?.data || !rewriteMongoImageLinks(state.data, image._id, result.secure_url)) {
+          migrated = true;
+          break;
+        }
+        const saved = await states.updateOne(
+          { _id: state._id, rev: state.rev ?? null },
+          { $set: { data: state.data, updatedAt: new Date() }, $inc: { rev: 1 } },
+        );
+        if (saved.modifiedCount) {
+          migrated = true;
+          break;
+        }
+      }
+      if (migrated) {
+        await menuImages.deleteOne({ _id: image._id });
+        migratedCount++;
+      }
+    } catch (error) {
+      console.error('Could not migrate a MongoDB menu image to Cloudinary:', error.message);
+    }
+  }
+  const remaining = await menuImages.countDocuments();
+  if (remaining) console.warn(`${remaining} legacy menu image(s) could not be migrated and remain in MongoDB.`);
+  else if (migratedCount) console.log(`Migrated ${migratedCount} legacy menu image(s) from MongoDB to Cloudinary.`);
+}
 app.post('/api/notifications/order', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('customer-messages', 240, 3600000), async (req, res) => {
   const stateDoc = await states.findOne({
       restaurantId: req.user.restaurantId
@@ -2325,7 +2390,7 @@ app.post('/api/notifications/reservation', auth, requireRole('restaurant_admin',
   }
 });
 app.post('/api/menu-items/:itemId/image', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, safeId, upload.single('image'), async (req, res) => {
-  if (!process.env.CLOUDINARY_CLOUD_NAME) {
+  if (!isCloudinaryConfigured()) {
     return res.status(503).json({
       error: 'Image upload is not configured. Contact support.'
     });
@@ -2478,7 +2543,10 @@ app.use((err, req, res, next) => {
   });
 });
 const port = Number(process.env.PORT) || 10000;
-init().then(() => app.listen(port, '0.0.0.0', () => console.log(`Al-Farook API listening on ${port}`))).catch(e => {
+init().then(() => {
+  app.listen(port, '0.0.0.0', () => console.log(`Craving Point API listening on ${port}`));
+  setImmediate(() => void migrateMongoImagesToCloudinary().catch(e => console.error('Legacy image migration failed:', e.message)));
+}).catch(e => {
   console.error('Database startup failed:', e.message);
   process.exit(1);
 });

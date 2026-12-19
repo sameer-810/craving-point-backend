@@ -22,6 +22,12 @@ services:
         sync: false
       - key: FRONTEND_ORIGIN
         value: https://craving-point-frontend.vercel.app
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
       # Automatic daily backup email (optional). A Gmail address and its Google "App password".
       - key: SMTP_USER
         sync: false
