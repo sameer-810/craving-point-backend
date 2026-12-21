@@ -218,6 +218,7 @@ async function init() {
   }, {
     expireAfterSeconds: 0
   });
+  await sessions.createIndex({ id: 1 });
   const savedPlatform = await platformSettings.findOne({
     _id: 'platform-admin'
   });
@@ -251,6 +252,7 @@ async function init() {
   await staffAccounts.createIndex({
     restaurantId: 1
   });
+  await staffAccounts.createIndex({ restaurantId: 1, id: 1 });
   await states.createIndex({
     restaurantId: 1
   }, {
@@ -722,12 +724,16 @@ app.post('/api/auth/login', loginThrottle, async (req, res) => {
     }, {
       username: loginLower
     }]
+  }, {
+    projection: { id: 1, email: 1, passwordHash: 1, active: 1, tokenVersion: 1, mustChangePassword: 1 }
   }), staffAccounts.findOne({
     $or: [{
       email: loginLower
     }, {
       username: loginLower
     }]
+  }, {
+    projection: { id: 1, restaurantId: 1, email: 1, username: 1, passwordHash: 1, active: 1, tokenVersion: 1, mustChangePassword: 1, permissions: 1 }
   })]);
   if (restaurant && (await bcrypt.compare(password, restaurant.passwordHash))) {
     if (restaurant.active === false) return res.status(403).json({
@@ -765,7 +771,8 @@ app.post('/api/auth/login', loginThrottle, async (req, res) => {
     id: staff.restaurantId
   }, {
     projection: {
-      active: 1
+      active: 1,
+      tokenVersion: 1
     }
   });
   if (!owner || owner.active === false) return res.status(403).json({
