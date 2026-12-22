@@ -13,7 +13,7 @@ describe('auto backup', () => {
     expect(parsed).toMatchObject({ app: 'al-farooq-pos', kind: 'backup', version: 1, owner: 'r1', orderCount: 2 });
     expect(parsed.data.staff).toBeUndefined();
     expect(Array.isArray(parsed.data.orders)).toBe(true);
-    expect(b.filename).toBe('AlFarooq-Backup-Al-Farooq-Sons-2026-12-16.json');
+    expect(b.filename).toBe('CravingPoint-Backup-Al-Farooq-Sons-2026-12-16.json');
     expect(b.bytes).toBeGreaterThan(0);
   });
 
@@ -27,7 +27,7 @@ describe('auto backup', () => {
     const now = new Date('2026-12-16T10:00:00Z');
     const b = B.buildBackup({ id: 'r1', name: 'Shop' }, { orders: [] }, now);
     const m = B.backupEmail({ name: 'Shop' }, b, now);
-    expect(m.subject).toBe('Al-Farooq POS backup – Shop – 2026-12-16');
+    expect(m.subject).toBe('Craving Point POS backup – Shop – 2026-12-16');
     expect(m.text).toContain(b.filename);
   });
 
@@ -51,5 +51,33 @@ describe('backupHealth', () => {
     const h = B.backupHealth({ backupEmail: 'a@b.co', lastAutoBackupAt: new Date('2026-12-10T20:00:00Z'), lastAutoBackupError: 'auth failed' }, true, now);
     expect(h.ok).toBe(false);
     expect(h.message).toMatch(/not been sent since/);
+  });
+});
+
+describe('verified archival', () => {
+  const snapshot = {
+    _id: 'state',
+    rev: 12,
+    data: { orders: [{ id: 'old', createdAt: '2026-10-01T10:00:00Z', posStatus: 'closed', paid: true, total: 100 }] },
+  };
+  const today = '2026-12-22';
+
+  test('missing or mismatched destination revision never changes the database', async () => {
+    const states = { replaceOne: jest.fn() };
+    const restaurants = { updateOne: jest.fn() };
+    expect(await B.archiveVerifiedSnapshot(states, restaurants, 'r1', snapshot, today, 12, 11)).toBe(false);
+    expect(states.replaceOne).not.toHaveBeenCalled();
+    expect(restaurants.updateOne).not.toHaveBeenCalled();
+  });
+
+  test('concurrent writes prevent archival and a verified revision retains totals', async () => {
+    const states = { replaceOne: jest.fn().mockResolvedValueOnce({ matchedCount: 0 }).mockResolvedValueOnce({ matchedCount: 1 }) };
+    const restaurants = { updateOne: jest.fn() };
+    expect(await B.archiveVerifiedSnapshot(states, restaurants, 'r1', snapshot, today, 12, 12)).toBe(false);
+    expect(restaurants.updateOne).not.toHaveBeenCalled();
+    expect(await B.archiveVerifiedSnapshot(states, restaurants, 'r1', snapshot, today, 12, 12)).toBe(true);
+    expect(states.replaceOne.mock.calls[1][0]).toEqual({ _id: 'state', rev: 12 });
+    expect(states.replaceOne.mock.calls[1][1].data.orders).toEqual([]);
+    expect(states.replaceOne.mock.calls[1][1].data.dailySummaries['2026-10-01'].total.amount).toBe(100);
   });
 });

@@ -36,3 +36,9 @@ services:
       # Secret the nightly scheduler (cron-job.org) sends to /api/cron/daily-backup.
       - key: CRON_SECRET
         generateValue: true
+      - key: GOOGLE_DRIVE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_DRIVE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_DRIVE_REDIRECT_URI
+        value: https://craving-point-backend.onrender.com/api/backup/drive/callback

@@ -25,6 +25,8 @@ const {
 const { applyStaffSave, staffView } = require('./lib/staffSave');
 const subscription = require('./lib/subscription');
 const autoBackup = require('./lib/autoBackup');
+const driveBackup = require('./lib/driveBackup');
+const { catalogSources, applyCatalogLinks } = require('./lib/catalogPhotos');
 const dailySummary = require('./lib/dailySummary');
 const nodemailer = require('nodemailer');
 const app = express(),
@@ -63,7 +65,7 @@ if (isCloudinaryConfigured()) {
   });
 }
 const mongo = new MongoClient(process.env.MONGODB_URI);
-let db, restaurants, states, staffAccounts, securityLimits, sessions, menuImages;
+let db, restaurants, states, staffAccounts, securityLimits, sessions, menuImages, driveConnections, driveOAuthStates, catalogImages;
 /* Trust one hop of reverse proxy (Render, Vercel, Cloudflare) so clientIp() reads the real IP; without this x-forwarded-for is spoofable by clients */
 app.set('trust proxy', 1);
 app.use(helmet({
@@ -159,13 +161,19 @@ const initialState = {
   expenses: []
 };
 const websiteMenu = require('./lib/cravingPointMenu.json');
+const catalogPhotoSources = catalogSources(websiteMenu);
+const catalogPhotoLinks = new Map();
+function updateSeedPhotoLinks() {
+  const result = applyCatalogLinks(websiteMenu, catalogPhotoLinks);
+  if (result.changed) websiteMenu.splice(0, websiteMenu.length, ...result.menu);
+}
 const websiteMenuIds = new Set(websiteMenu.map(dish => String(dish.id)));
 const legacyMenuId = dish => /^(?:AF|CP|HG)\d+$/i.test(String(dish?.id || ''));
 function migrateSavedMenu(menu) {
   const saved = Array.isArray(menu) ? menu : [];
   const stale = saved.length === 0 || saved.some(dish => legacyMenuId(dish) ||
     (websiteMenuIds.has(String(dish?.id)) && Number(dish?.menuRev) !== 2));
-  if (!stale) return { menu: saved, changed: false };
+  if (!stale) return applyCatalogLinks(saved, catalogPhotoLinks);
 
   const oldById = new Map(saved.map(dish => [String(dish.id), dish]));
   const nameKey = dish => String(dish?.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -177,6 +185,7 @@ function migrateSavedMenu(menu) {
       ...(old?.available === false ? { available: false } : {}),
       ...(old?.favorite ? { favorite: true } : {}),
       ...(old?.shortCode ? { shortCode: old.shortCode } : {}),
+      ...(old?.image ? { image: catalogPhotoLinks.get(old.image) || old.image } : {}),
     };
   });
   const custom = saved.filter(dish => !legacyMenuId(dish) && !websiteMenuIds.has(String(dish.id)));
@@ -209,6 +218,15 @@ async function init() {
   platformSettings = db.collection('platform_settings');
   securityLimits = db.collection('security_limits');
   sessions = db.collection('sessions');
+  driveConnections = db.collection('drive_backup_connections');
+  driveOAuthStates = db.collection('drive_backup_oauth_states');
+  catalogImages = db.collection('catalog_photo_links');
+  if (isCloudinaryConfigured()) {
+    const savedLinks = await catalogImages.find({ cloud: process.env.CLOUDINARY_CLOUD_NAME }).toArray();
+    for (const link of savedLinks) if (catalogPhotoSources.includes(link.source) && link.url) catalogPhotoLinks.set(link.source, link.url);
+    updateSeedPhotoLinks();
+  }
+  await driveOAuthStates.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   await securityLimits.createIndex({
     expiresAt: 1
   }, {
@@ -1657,9 +1675,10 @@ app.post('/api/subscription/activate', auth, requireRole('restaurant_admin'), te
 // ---------- automatic daily backup by email ----------
 // Needs SMTP_USER + SMTP_PASS (a Gmail address and its Google "App password") and CRON_SECRET on the server.
 let mailer = null;
-const mailReady = () => Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+const smtpReady = () => Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+const mailReady = connection => Boolean((driveConfig() && connection?.gmailSend && connection?.email) || smtpReady());
 function getMailer() {
-  if (!mailReady()) return null;
+  if (!smtpReady()) return null;
   if (!mailer) {
     const port = Number(process.env.SMTP_PORT || 465);
     mailer = nodemailer.createTransport({
@@ -1674,20 +1693,21 @@ function getMailer() {
   }
   return mailer;
 }
-async function sendBackupMail(restaurant) {
-  const m = getMailer();
-  if (!m) throw Object.assign(Error('Automatic backup is not set up on the server yet (email sender missing).'), {
+async function sendBackupMail(restaurant, snapshot, existingConnection) {
+  const connection = existingConnection ?? await connectionFor(restaurant.id);
+  const oauthMail = Boolean(driveConfig() && connection?.gmailSend && connection?.email);
+  if (!oauthMail && !smtpReady()) throw Object.assign(Error('Connect Google Drive and grant Gmail sending access, or configure the server email sender.'), {
     status: 503
   });
-  const st = await states.findOne({
+  const st = snapshot ?? await states.findOne({
     restaurantId: restaurant.id
   });
   const now = new Date();
-  const backup = autoBackup.buildBackup(restaurant, st?.data, now);
+  const backup = autoBackup.buildBackup(restaurant, st?.data ?? initialState, now);
   const mail = autoBackup.backupEmail(restaurant, backup, now);
   try {
-    await m.sendMail({
-      from: `"Al-Farooq POS Backup" <${process.env.SMTP_USER}>`,
+    const message = {
+      from: `"Craving Point POS Backup" <${oauthMail ? connection.email : process.env.SMTP_USER}>`,
       to: restaurant.backupEmail,
       subject: mail.subject,
       text: mail.text,
@@ -1696,7 +1716,14 @@ async function sendBackupMail(restaurant) {
         content: backup.json,
         contentType: 'application/json'
       }]
-    });
+    };
+    if (oauthMail) {
+      const token = await tokenForDrive(connection);
+      const mime = await nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' }).sendMail(message);
+      await driveBackup.sendGmail(token, mime.message);
+    } else {
+      await getMailer().sendMail(message);
+    }
   } catch (e) {
     const msg = String(e?.message || 'Email could not be sent').slice(0, 200);
     await restaurants.updateOne({
@@ -1711,34 +1738,132 @@ async function sendBackupMail(restaurant) {
       status: 502
     });
   }
-  await restaurants.updateOne({
-    id: restaurant.id
+  const saved = await restaurants.updateOne({
+    id: restaurant.id, backupEmail: restaurant.backupEmail
   }, {
     $set: {
       lastAutoBackupAt: now,
       lastAutoBackupDay: autoBackup.indiaDate(now),
+      lastAutoBackupRev: Number(st?.rev) || 0,
       lastAutoBackupBytes: backup.bytes,
       lastAutoBackupError: ''
     }
   });
+  if (!saved.matchedCount) throw Error('The backup email address changed. Try again.');
   return {
     sentAt: now.toISOString(),
     orderCount: backup.orderCount,
     bytes: backup.bytes
   };
 }
-const backupStatus = r => ({
+const backupStatus = (r, connection) => ({
   email: r.backupEmail || '',
-  serverReady: mailReady(),
+  serverReady: mailReady(connection),
   lastSentAt: r.lastAutoBackupAt || null,
   lastBytes: r.lastAutoBackupBytes || 0,
   lastError: r.lastAutoBackupError || ''
 });
+const driveConfig = () => driveBackup.config();
+const connectionFor = restaurantId => driveConnections.findOne({ _id: restaurantId });
+const driveStatus = connection => ({
+  serverReady: Boolean(driveConfig()),
+  connected: Boolean(connection?.refreshToken),
+  gmailReady: Boolean(connection?.gmailSend && connection?.email),
+  lastSentAt: connection?.lastBackupAt || null,
+  lastError: connection?.lastError || '',
+});
+async function tokenForDrive(connection) {
+  const cfg = driveConfig();
+  if (!cfg || !connection?.refreshToken) throw Object.assign(Error('Connect your Google Drive in Backup settings first.'), { status: 400 });
+  const refresh = driveBackup.openToken(connection.refreshToken, process.env.JWT_SECRET, connection._id);
+  return driveBackup.accessToken(cfg, refresh);
+}
+async function sendBackupDrive(restaurant, connection, snapshot) {
+  const st = snapshot ?? await states.findOne({ restaurantId: restaurant.id });
+  const now = new Date();
+  const backup = autoBackup.buildBackup(restaurant, st?.data ?? initialState, now);
+  try {
+    const token = await tokenForDrive(connection);
+    const id = await driveBackup.uploadBackup(token, restaurant.id, backup, autoBackup.indiaDate(now), st?.rev);
+    const saved = await driveConnections.updateOne({ _id: restaurant.id, refreshToken: connection.refreshToken }, {
+      $set: { lastBackupAt: now, lastBackupDay: autoBackup.indiaDate(now), lastBackupRev: Number(st?.rev) || 0, lastFileId: id, lastError: '' },
+    });
+    if (!saved.matchedCount) throw Error('Google Drive connection changed. Try again.');
+    return { sentAt: now.toISOString(), orderCount: backup.orderCount, bytes: backup.bytes };
+  } catch (e) {
+    await driveConnections.updateOne({ _id: restaurant.id, refreshToken: connection.refreshToken }, {
+      $set: { lastError: String(e.message || 'Google Drive backup failed.').slice(0, 200) },
+    });
+    throw Object.assign(Error('Google Drive backup could not be saved. ' + e.message), { status: 502 });
+  }
+}
+app.get('/api/backup/drive', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
+  res.json(driveStatus(await connectionFor(req.user.restaurantId)));
+}));
+app.post('/api/backup/drive/connect', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('drive-connect', 10, 600000), asyncRoute(async (req, res) => {
+  const cfg = driveConfig();
+  if (!cfg) return res.status(503).json({ error: 'Google Drive is not configured on the server yet.' });
+  const state = crypto.randomBytes(32).toString('base64url');
+  const verifier = crypto.randomBytes(48).toString('base64url');
+  await driveOAuthStates.insertOne({
+    _id: driveBackup.sha256(state), restaurantId: req.user.restaurantId, sessionId: req.user.sid, verifier,
+    accountVer: Number(req.user.accountVer ?? req.user.ver ?? 0),
+    expiresAt: new Date(Date.now() + 10 * 60000),
+  });
+  res.json({ url: driveBackup.authorization(cfg, state, verifier) });
+}));
+app.get('/api/backup/drive/callback', asyncRoute(async (req, res) => {
+  const fail = () => res.status(400).type('html').send('<h1>Google Drive connection was not completed</h1><p>Return to Craving Point POS and try connecting again.</p>');
+  const state = typeof req.query.state === 'string' ? req.query.state : '';
+  if (!state || !driveConfig()) return fail();
+  const pending = await driveOAuthStates.findOneAndDelete({ _id: driveBackup.sha256(state), expiresAt: { $gt: new Date() } });
+  if (!pending || typeof req.query.code !== 'string' || req.query.error) return fail();
+  const session = await sessions.findOne({ id: pending.sessionId, role: 'restaurant_admin', restaurantId: pending.restaurantId, expiresAt: { $gt: new Date() } });
+  const restaurant = await restaurants.findOne({ id: pending.restaurantId, active: { $ne: false } });
+  if (!session || !restaurant || Number(restaurant.tokenVersion || 0) !== pending.accountVer) return fail();
+  try {
+    const token = await driveBackup.exchange(driveConfig(), req.query.code, pending.verifier);
+    const granted = String(token.scope || '').split(' ');
+    if (!token.refresh_token || !granted.includes(driveBackup.DRIVE_SCOPE)) return fail();
+    const gmailSend = granted.includes(driveBackup.GMAIL_SEND);
+    const email = gmailSend && token.access_token ? await driveBackup.gmailAccount(token.access_token) : '';
+    await driveConnections.replaceOne({ _id: pending.restaurantId }, {
+      _id: pending.restaurantId,
+      refreshToken: driveBackup.sealToken(token.refresh_token, process.env.JWT_SECRET, pending.restaurantId),
+      connectedAt: new Date(),
+      gmailSend,
+      email,
+    }, { upsert: true });
+    res.type('html').send('<h1>Google Drive connected</h1><p>Return to Craving Point POS, open Backup and refresh the connection status. You can close this page.</p>');
+  } catch (e) {
+    console.error('Drive connection failed:', e.message);
+    return fail();
+  }
+}));
+app.post('/api/backup/drive/send-now', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('drive-backup', 6, 60 * 60000), asyncRoute(async (req, res) => {
+  const restaurant = await restaurants.findOne({ id: req.user.restaurantId });
+  const connection = await connectionFor(req.user.restaurantId);
+  if (!connection) return res.status(400).json({ error: 'Connect Google Drive first.' });
+  try {
+    res.json(await sendBackupDrive(restaurant, connection));
+  } catch (e) { sendError(res, e); }
+}));
+app.get('/api/backup/drive/latest', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('drive-restore', 20, 60 * 60000), asyncRoute(async (req, res) => {
+  const connection = await connectionFor(req.user.restaurantId);
+  try {
+    const token = await tokenForDrive(connection);
+    const backup = await driveBackup.latest(token, req.user.restaurantId);
+    if (!backup) return res.status(404).json({ error: 'There is no Google Drive backup yet.' });
+    res.json(backup);
+  } catch (e) {
+    res.status(e.status || 502).json({ error: e.message || 'The Google Drive backup could not be opened.' });
+  }
+}));
 app.get('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
   const r = await restaurants.findOne({
     id: req.user.restaurantId
   });
-  res.json(backupStatus(r || {}));
+  res.json(backupStatus(r || {}, await connectionFor(req.user.restaurantId)));
 }));
 app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
@@ -1746,20 +1871,21 @@ app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restauran
     error: 'Enter a valid email address, like name@gmail.com'
   });
   await restaurants.updateOne({
-    id: req.user.restaurantId
+    id: req.user.restaurantId, backupEmail: { $ne: email }
   }, email ? {
     $set: {
       backupEmail: email
-    }
+    },
+    $unset: { lastAutoBackupDay: '', lastAutoBackupRev: '', lastArchiveDay: '' }
   } : {
     $unset: {
-      backupEmail: ''
+      backupEmail: '', lastAutoBackupDay: '', lastAutoBackupRev: '', lastArchiveDay: ''
     }
   });
   const r = await restaurants.findOne({
     id: req.user.restaurantId
   });
-  res.json(backupStatus(r || {}));
+  res.json(backupStatus(r || {}, await connectionFor(req.user.restaurantId)));
 }));
 // "Send a backup now": also a quick test that the automatic email works.
 app.post('/api/backup/send-now', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('backup-mail', 6, 60 * 60 * 1000), asyncRoute(async (req, res) => {
@@ -1780,34 +1906,6 @@ app.post('/api/backup/send-now', auth, requireRole('restaurant_admin'), restaura
     sendError(res, e);
   }
 }));
-// Called once a night by a scheduler. Sends today's backup to every active restaurant that set an address
-// and has not had one today. Answers at once and works in the background (the scheduler may time out
-// while the free server wakes up).
-// Folds finished orders older than 30 days into day totals and removes them (see lib/dailySummary.js).
-// Only called right after that night's backup email was sent, so every removed order is in Gmail.
-// mode 'nightly' (after a successful backup email) or 'emergency' (no email; only when close to the size limit)
-async function archiveOldOrders(restaurantId, mode = 'nightly') {
-  const today = autoBackup.indiaDate();
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const current = await states.findOne({
-      restaurantId
-    });
-    if (!current?.data) return null;
-    const out = mode === 'emergency' ? dailySummary.emergency(current.data, today) : dailySummary.nightly(current.data, today);
-    if (!out) return null;
-    const w = await states.replaceOne({
-      _id: current._id,
-      rev: current.rev ?? null
-    }, {
-      restaurantId,
-      data: out.data,
-      rev: (Number(current.rev) || 0) + 1,
-      updatedAt: new Date()
-    });
-    if (w.matchedCount) return out;
-  }
-  throw Error('the data kept changing; will try again tomorrow');
-}
 let cronRunning = false;
 function cronKeyOk(req) {
   const want = process.env.CRON_SECRET || '';
@@ -1825,12 +1923,16 @@ app.all('/api/cron/daily-backup', asyncRoute(async (req, res) => {
     ok: true,
     running: true
   });
-  cronRunning = true;
   res.status(202).json({
     ok: true,
     started: true,
-    emailReady: mailReady()
+    emailReady: smtpReady() || Boolean(driveConfig())
   });
+  void runDailyBackups();
+}));
+async function runDailyBackups() {
+  if (cronRunning) return;
+  cronRunning = true;
   try {
     const today = autoBackup.indiaDate();
     const list = await restaurants.find({
@@ -1840,23 +1942,29 @@ app.all('/api/cron/daily-backup', asyncRoute(async (req, res) => {
     }).toArray();
     for (const r of list) {
       if (subscription.subscriptionOf(r).locked) continue; // locked: nothing changes, nothing to back up
-      // 1. email the full backup (once a day); 2. only then fold old bills into day totals.
-      // Without a working email nothing is removed, unless the data is close to the size limit (emergency),
-      // so the app can never stop saving.
-      let mode = 'emergency';
-      if (r.lastAutoBackupDay === today) mode = 'nightly';else if (mailReady() && r.backupEmail) {
-        try {
-          await sendBackupMail(r);
-          mode = 'nightly';
-        } catch (e) {
-          console.error('Daily backup failed for', r.id, e.message);
-        }
-      }
       try {
-        const out = await archiveOldOrders(r.id, mode);
-        if (out) console.log(`Day totals (${mode}): ${out.removed} orders, ${out.days} days, keeping ${out.keepDays} days for`, r.id);
+        const connection = await connectionFor(r.id);
+        const emailReady = Boolean(mailReady(connection) && r.backupEmail);
+        const driveReady = Boolean(driveConfig() && connection?.refreshToken);
+        const shouldArchive = emailReady && driveReady && r.lastArchiveDay !== today;
+        const snapshot = await states.findOne({ restaurantId: r.id });
+        if (!snapshot?.data) continue;
+        const rev = Number(snapshot.rev) || 0;
+        let mailDone = r.lastAutoBackupDay === today && (!shouldArchive || r.lastAutoBackupRev === rev);
+        let driveDone = connection?.lastBackupDay === today && (!shouldArchive || connection.lastBackupRev === rev);
+        if (emailReady && !mailDone) {
+          try { await sendBackupMail(r, snapshot, connection); mailDone = true; }
+          catch (e) { console.error('Daily email backup failed for', r.id, e.message); }
+        }
+        if (driveReady && !driveDone) {
+          try { await sendBackupDrive(r, connection, snapshot); driveDone = true; }
+          catch (e) { console.error('Daily Drive backup failed for', r.id, e.message); }
+        }
+        if (shouldArchive && mailDone && driveDone) {
+          await autoBackup.archiveVerifiedSnapshot(states, restaurants, r.id, snapshot, today, rev, rev);
+        }
       } catch (e) {
-        console.error('Archive failed for', r.id, e.message);
+        console.error('Daily backup/archive failed for', r.id, e.message);
       }
     }
   } catch (e) {
@@ -1864,9 +1972,9 @@ app.all('/api/cron/daily-backup', asyncRoute(async (req, res) => {
   } finally {
     cronRunning = false;
   }
-}));
+}
 app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, asyncRoute(async (req, res) => {
-  const r = await restaurants.findOne({
+  const [r, connection] = await Promise.all([restaurants.findOne({
     id: req.user.restaurantId
   }, {
     projection: {
@@ -1889,12 +1997,10 @@ app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'
       lastAutoBackupAt: 1,
       lastAutoBackupError: 1
     }
-  });
+  }), req.user.role === 'restaurant_admin' ? connectionFor(req.user.restaurantId) : Promise.resolve(null)]);
   if (!r) return res.status(404).json({
     error: 'Restaurant profile not found.'
   });
-  const backupHealth = autoBackup.backupHealth(r, mailReady());
-  delete r.lastAutoBackupError;
   if (req.user.role === 'restaurant_staff') {
     const permissions = req.user.permissions || [],
       profile = {
@@ -1920,6 +2026,14 @@ app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'
     });
     return res.json(profile);
   }
+  const backupHealth = !driveConfig() || !connection?.refreshToken
+    ? { ok: false, message: 'Connect Google Drive in Backup settings to protect individual bills and enable 30-day archival.' }
+    : !mailReady(connection)
+      ? { ok: false, message: 'Reconnect Google Drive with Gmail sending permission to enable email backups.' }
+      : connection.lastError
+        ? { ok: false, message: 'Google Drive backup failed. Open Backup and try saving one now.' }
+        : autoBackup.backupHealth(r, true);
+  delete r.lastAutoBackupError;
   res.json({
     ...r,
     role: 'restaurant_admin',
@@ -2016,6 +2130,7 @@ app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
   // Photos must be uploaded to Cloudinary; the state document stores only their links.
   try {
     await moveEmbeddedImages(d, src => storeImage(req, src));
+    d.menu = applyCatalogLinks(d.menu, catalogPhotoLinks).menu;
   } catch (e) {
     console.error('Image move failed:', e.message);
     return res.status(500).json({
@@ -2036,8 +2151,12 @@ app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
       }),
       old = current?.data || initialState,
       oldRev = Number(current?.rev) || 0;
-    // orders already folded into day totals: a device that still has them must not bring them back
-    if (old.archivedBefore) d.orders = d.orders.filter(o => !dailySummary.isArchivable(o, old.archivedBefore));
+    // Orders already removed by the verified nightly archive must not return from a stale device.
+    // Currently stored orders, including older open/unpaid bills, must survive until backed up again.
+    const existingOrderIds = new Set((old.orders || []).map(o => String(o.id)));
+    const existingOrderUids = new Set((old.orders || []).filter(o => o.uid).map(o => String(o.uid)));
+    const wasArchived = (o, cutoff) => dailySummary.isArchivable(o, cutoff) && !(o.uid ? existingOrderUids.has(String(o.uid)) : existingOrderIds.has(String(o.id)));
+    const incoming = old.archivedBefore ? { ...d, orders: d.orders.filter(o => !wasArchived(o, old.archivedBefore)) } : d;
     let next = {
         ...old
       },
@@ -2046,10 +2165,10 @@ app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
       ({
         next,
         merged
-      } = applyOwnerSave(old, oldRev, d));
+      } = applyOwnerSave(old, oldRev, incoming));
     } else {
       try {
-        next = applyStaffSave(old, d, req.user.permissions);
+        next = applyStaffSave(old, incoming, req.user.permissions);
       } catch (e) {
         if (!e.status) throw e;
         return res.status(e.status).json({
@@ -2064,16 +2183,8 @@ app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
     if (Object.keys(summaries).length) next.dailySummaries = summaries;else delete next.dailySummaries;
     if (archivedBefore) {
       next.archivedBefore = archivedBefore;
-      next.orders = (next.orders || []).filter(o => !dailySummary.isArchivable(o, archivedBefore));
+      next.orders = (next.orders || []).filter(o => !wasArchived(o, archivedBefore));
     } else delete next.archivedBefore;
-    // close to the size limit (backup email not working for a long time): fold the oldest paid bills into day
-    // totals now, so saving never stops. The full data is still on the phone backups / earlier emails.
-    const trimmed = dailySummary.emergency(next, autoBackup.indiaDate());
-    if (trimmed) {
-      next = trimmed.data;
-      merged = true;
-      console.log(`Day totals (on save): ${trimmed.removed} orders, keeping ${trimmed.keepDays} days for`, req.user.restaurantId);
-    }
     if (dailySummary.sizeOf(next) > dailySummary.SIZE_LIMIT) return res.status(413).json({
       error: 'Data is too large. Please contact support.'
     });
@@ -2237,6 +2348,44 @@ async function migrateMongoImagesToCloudinary() {
   const remaining = await menuImages.countDocuments();
   if (remaining) console.warn(`${remaining} legacy menu image(s) could not be migrated and remain in MongoDB.`);
   else if (migratedCount) console.log(`Migrated ${migratedCount} legacy menu image(s) from MongoDB to Cloudinary.`);
+}
+async function migrateCatalogPhotosToCloudinary() {
+  if (!isCloudinaryConfigured()) return;
+  // Only the known catalog URLs are uploaded. Existing custom Cloudinary photos remain intact.
+  for (const source of catalogPhotoSources) {
+    if (catalogPhotoLinks.has(source)) continue;
+    try {
+      const hash = crypto.createHash('sha256').update(source).digest('hex').slice(0, 24);
+      const result = await cloudinary.uploader.upload(source, {
+        resource_type: 'image', folder: 'craving-point/catalog', public_id: hash,
+        overwrite: false, unique_filename: false,
+      });
+      if (!result.secure_url || new URL(result.secure_url).protocol !== 'https:') throw Error('Cloudinary did not return a secure photo URL.');
+      await catalogImages.updateOne({ _id: `${process.env.CLOUDINARY_CLOUD_NAME}:${hash}` }, {
+        $set: { cloud: process.env.CLOUDINARY_CLOUD_NAME, source, url: result.secure_url },
+      }, { upsert: true });
+      catalogPhotoLinks.set(source, result.secure_url);
+    } catch (e) {
+      console.error('Catalog image could not be copied to Cloudinary:', e.message);
+    }
+  }
+  updateSeedPhotoLinks();
+  if (!catalogPhotoLinks.size) return;
+  const cursor = states.find({ 'data.menu.image': { $in: [...catalogPhotoLinks.keys()] } });
+  for await (const original of cursor) {
+    let current = original;
+    for (let attempt = 0; current && attempt < 5; attempt++) {
+      const result = applyCatalogLinks(current.data?.menu, catalogPhotoLinks);
+      if (!result.changed) break;
+      const saved = await states.updateOne({ _id: current._id, rev: current.rev ?? null }, {
+        $set: { 'data.menu': result.menu, updatedAt: new Date() },
+        $inc: { rev: 1 },
+      });
+      if (saved.modifiedCount) break;
+      current = await states.findOne({ _id: current._id });
+    }
+  }
+  console.log(`Cloudinary catalog photos: ${catalogPhotoLinks.size}/${catalogPhotoSources.length}`);
 }
 app.post('/api/notifications/order', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('customer-messages', 240, 3600000), asyncRoute(async (req, res) => {
   const stateDoc = await states.findOne({
@@ -2551,6 +2700,15 @@ const port = Number(process.env.PORT) || 10000;
 init().then(() => {
   app.listen(port, '0.0.0.0', () => console.log(`Craving Point API listening on ${port}`));
   setImmediate(() => void migrateMongoImagesToCloudinary().catch(e => console.error('Legacy image migration failed:', e.message)));
+  setImmediate(() => void migrateCatalogPhotosToCloudinary().catch(e => console.error('Catalog image migration failed:', e.message)));
+  // The existing ten-minute keep-alive cron also keeps this daily server job running.
+  // Retry failed copies while the server is awake, with no need for a phone to be open.
+  const checkBackups = () => {
+    const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+    if (hour >= 1) void runDailyBackups();
+  };
+  checkBackups();
+  setInterval(checkBackups, 30 * 60000).unref();
 }).catch(e => {
   console.error('Database startup failed:', e.message);
   process.exit(1);

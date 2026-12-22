@@ -68,8 +68,9 @@ describe('archive', () => {
     expect(r.archivedBefore).toBe('2026-11-16');
     expect(r.orders.map((o) => o.id)).toEqual(['#2', '#4']);
     expect(r.removed).toBe(2);
-    expect(r.dailySummaries['2026-11-01'].total).toEqual({ orders: 2, amount: 140 });
-    expect(r.dailySummaries['2026-11-01'].notPaid).toEqual({ orders: 1, amount: 40 });
+    expect(r.dailySummaries['2026-11-01'].total).toEqual({ orders: 1, amount: 100 });
+    expect(r.dailySummaries['2026-11-01'].notPaid).toEqual({ orders: 0, amount: 0 });
+    expect(r.dailySummaries['2026-11-01'].archiveVersion).toBe(2);
     expect(r.dailySummaries['2026-11-10'].delivery).toEqual({ orders: 1, amount: 70 });
     expect(r.dailySummaries['2026-12-15']).toBeUndefined();
   });
@@ -80,8 +81,19 @@ describe('archive', () => {
   test('days archived before are not recounted from the orders left', () => {
     const first = S.archive(data, today);
     const later = S.archive({ orders: first.orders, dailySummaries: first.dailySummaries, archivedBefore: first.archivedBefore }, '2026-12-20');
-    expect(later.dailySummaries['2026-11-01'].total).toEqual({ orders: 2, amount: 140 }); // still includes the removed order
+    expect(later.dailySummaries['2026-11-01'].total).toEqual({ orders: 1, amount: 100 }); // still includes the removed order
     expect(later.archivedBefore).toBe('2026-11-20');
+  });
+
+  test('a previously unpaid order stays for 30 days after closure, then is included exactly once', () => {
+    const first = S.archive(data, today);
+    const finished = { ...first.orders[0], paid: true, payment: 'Paid', unpaidClosed: false, closedAt: at('2026-12-16'), amountPaid: 40 };
+    const second = S.archive({ ...first, orders: [finished, first.orders[1]] }, '2026-12-20');
+    expect(second.orders.map(o => o.id)).toContain('#2');
+    const third = S.archive(second, '2027-01-20');
+    expect(third.orders.map(o => o.id)).not.toContain('#2');
+    expect(third.dailySummaries['2026-12-16'].total.amount).toBe(40);
+    expect(third.dailySummaries['2026-11-01'].total.amount).toBe(100);
   });
 });
 
@@ -117,6 +129,14 @@ describe('merging device saves', () => {
       expect(r.data.orders.map((o) => o.id)).toEqual(['B']);
     });
 
+    test('nightly retains all recent bills even when the 30-day window is large', () => {
+      const data = many();
+      const r = S.nightly(data, today);
+      expect(r.keepDays).toBe(30);
+      expect(r.data.orders.some(o => o.id === 'O29-0')).toBe(true);
+      expect(r.data.orders.some(o => o.id === 'UNPAID')).toBe(true);
+    });
+
     test('nightly keeps fewer days when the data is large, never drops unpaid', () => {
       const data = many();
       const r = S.shrink(data, today, 1000000);
@@ -125,7 +145,7 @@ describe('merging device saves', () => {
       expect(r.data.orders.some((o) => o.id === 'UNPAID')).toBe(true);
       // every removed day still has its total
       const total = Object.values(r.data.dailySummaries).reduce((n, s) => n + s.total.orders, 0);
-      expect(total + r.data.orders.filter((o) => S.orderDay(o) >= r.data.archivedBefore).length).toBe(data.orders.length);
+      expect(total + r.data.orders.length).toBe(data.orders.length);
     });
 
     test('emergency does nothing below 85% of the limit', () => {
