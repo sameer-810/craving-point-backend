@@ -28,6 +28,7 @@ const autoBackup = require('./lib/autoBackup');
 const driveBackup = require('./lib/driveBackup');
 const { catalogSources, applyCatalogLinks } = require('./lib/catalogPhotos');
 const dailySummary = require('./lib/dailySummary');
+const appLock = require('./lib/appLock');
 const nodemailer = require('nodemailer');
 const app = express(),
   required = ['MONGODB_URI', 'JWT_SECRET', 'PLATFORM_ADMIN_EMAIL', 'PLATFORM_ADMIN_PASSWORD', 'FRONTEND_ORIGIN'];
@@ -93,7 +94,7 @@ app.use(helmet({
 app.use(cors({
   origin: allowedOrigins,
   methods: ['GET', 'PUT', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-App-Lock'],
   exposedHeaders: ['X-Request-Id']
 }));
 app.use(express.json({
@@ -574,7 +575,8 @@ function restaurantAccess(req, res, next) {
         features: 1,
         tokenVersion: 1,
         plan: 1,
-        trialEndsAt: 1
+        trialEndsAt: 1,
+        appLock: 1
       }
     });
     if (!account || account.active === false) throw Object.assign(Error('This restaurant account is inactive.'), {
@@ -884,6 +886,7 @@ app.get('/api/platform/restaurants', auth, requireRole('platform_admin'), asyncR
     businessType: r.businessType || 'restaurant',
     website: r.website || '',
     features: r.features || null,
+    appLock: appLock.publicLock(r.appLock),
     active: r.active !== false,
     mustChangePassword: r.mustChangePassword,
     createdAt: r.createdAt,
@@ -1102,6 +1105,56 @@ app.put('/api/platform/restaurants/:id', auth, requireRole('platform_admin'), sa
     });
     throw e;
   }
+}));
+async function notifyLockChange(restaurantId) {
+  await states.updateOne({ restaurantId }, { $inc: { rev: 1 }, $set: { updatedAt: new Date() } });
+}
+function requireManagementUnlock(req, res, next) {
+  if (appLock.acceptsProof(req.get('X-App-Lock'), req.user, req.restaurantAccount?.appLock, process.env.JWT_SECRET)) return next();
+  return res.status(423).json({ error: 'Unlock management with your PIN to continue.' });
+}
+app.patch('/api/platform/restaurants/:id/app-lock', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
+  const { enabled, reset } = req.body || {};
+  if (typeof enabled !== 'boolean' || (reset != null && typeof reset !== 'boolean')) return res.status(400).json({ error: 'Choose whether to enable app lock.' });
+  const r = await restaurants.findOne({ id: req.params.id });
+  if (!r) return res.status(404).json({ error: 'Restaurant not found.' });
+  const previous = r.appLock || {};
+  if (Boolean(previous.enabled) === enabled && !reset) return res.json({ appLock: appLock.publicLock(previous) });
+  const pin = enabled ? appLock.temporaryPin() : null;
+  const next = { enabled, temporary: enabled, version: Number(previous.version || 0) + 1,
+    pinHash: pin ? await appLock.hashPin(pin, process.env.JWT_SECRET) : null };
+  const result = await restaurants.updateOne({ id: r.id, ...(r.appLock ? { 'appLock.version': previous.version } : { appLock: { $exists: false } }) }, { $set: { appLock: next } });
+  if (!result.matchedCount) return res.status(409).json({ error: 'App lock changed. Refresh and try again.' });
+  await notifyLockChange(r.id);
+  auditLog('app-lock-platform', req, { restaurantId: r.id, enabled });
+  res.json({ appLock: appLock.publicLock(next), ...(pin ? { temporaryPin: pin } : {}) });
+}));
+app.post('/api/app-lock/unlock', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, asyncRoute(async (req, res) => {
+  const lock = req.restaurantAccount.appLock;
+  if (!lock?.enabled) return res.json({ appLock: appLock.publicLock(lock), proof: '', expiresAt: 0 });
+  const { pin, newPin } = req.body || {};
+  if (!appLock.validPin(pin) || (newPin !== undefined && !appLock.validPin(newPin))) return res.status(400).json({ error: 'Enter a six-digit PIN.' });
+  if (lock.temporary && req.user.role !== 'restaurant_admin') return res.status(403).json({ error: 'Ask the restaurant admin to set the management PIN first.' });
+  if (lock.temporary && !newPin) return res.status(400).json({ error: 'Set your own PIN to continue.' });
+  if (newPin && req.user.role !== 'restaurant_admin') return res.status(403).json({ error: 'Only the restaurant admin can change the PIN.' });
+  if (newPin === pin) return res.status(400).json({ error: 'Choose a different PIN.' });
+  const key = 'management-pin:' + crypto.createHash('sha256').update(String(req.user.restaurantId)).digest('hex');
+  if (await bumpSecurityLimit(key, 15 * 60000, 10)) {
+    res.set('Retry-After', '900');
+    return res.status(429).json({ error: 'Too many PIN attempts. Try again in 15 minutes.' });
+  }
+  if (!await appLock.verifyPin(pin, lock.pinHash, process.env.JWT_SECRET)) return res.status(403).json({ error: 'Incorrect PIN.' });
+  await securityLimits.deleteOne({ _id: key });
+  let current = lock;
+  if (newPin) {
+    current = { enabled: true, temporary: false, version: Number(lock.version || 0) + 1,
+      pinHash: await appLock.hashPin(newPin, process.env.JWT_SECRET) };
+    const result = await restaurants.updateOne({ id: req.user.restaurantId, 'appLock.version': lock.version, 'appLock.pinHash': lock.pinHash }, { $set: { appLock: current } });
+    if (!result.matchedCount) return res.status(409).json({ error: 'App lock changed. Try again.' });
+    await notifyLockChange(req.user.restaurantId);
+    auditLog('app-lock-pin-changed', req, { restaurantId: req.user.restaurantId });
+  }
+  res.json({ appLock: appLock.publicLock(current), ...appLock.issueProof(req.user, current.version, process.env.JWT_SECRET) });
 }));
 app.patch('/api/platform/restaurants/:id/status', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
   const active = !!req.body?.active,
@@ -1331,7 +1384,7 @@ app.get('/api/platform/profile', auth, requireRole('platform_admin'), (req, res)
   role: 'platform_admin'
 }));
 const STAFF_PERMISSIONS = ['billing', 'orders', 'payments', 'menu', 'inventory', 'purchases', 'expenses', 'reports'];
-app.get('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
+app.get('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, asyncRoute(async (req, res) => {
   const account = await restaurants.findOne({
     id: req.user.restaurantId
   }, {
@@ -1358,7 +1411,7 @@ app.get('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, a
     createdAt: x.createdAt
   })));
 }));
-app.post('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
+app.post('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, asyncRoute(async (req, res) => {
   const account = await restaurants.findOne({
     id: req.user.restaurantId
   }, {
@@ -1438,7 +1491,7 @@ app.post('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, 
     throw e;
   }
 }));
-app.patch('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAccess, safeId, asyncRoute(async (req, res) => {
+app.patch('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, safeId, asyncRoute(async (req, res) => {
   const b = req.body || {},
     permissions = [...new Set((Array.isArray(b.permissions) ? b.permissions : []).filter(x => STAFF_PERMISSIONS.includes(x) && (['billing', 'orders', 'reports'].includes(x) || req.restaurantAccount.features?.[x] !== false)))];
   if (!permissions.length) return res.status(400).json({
@@ -1465,7 +1518,7 @@ app.patch('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAcc
     ok: true
   });
 }));
-app.post('/api/staff/:id/reset-password', auth, requireRole('restaurant_admin'), restaurantAccess, safeId, asyncRoute(async (req, res) => {
+app.post('/api/staff/:id/reset-password', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, safeId, asyncRoute(async (req, res) => {
   const x = await staffAccounts.findOne({
     id: req.params.id,
     restaurantId: req.user.restaurantId
@@ -1489,7 +1542,7 @@ app.post('/api/staff/:id/reset-password', auth, requireRole('restaurant_admin'),
     temporaryPassword
   });
 }));
-app.delete('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAccess, safeId, asyncRoute(async (req, res) => {
+app.delete('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, safeId, asyncRoute(async (req, res) => {
   const x = await staffAccounts.deleteOne({
     id: req.params.id,
     restaurantId: req.user.restaurantId
@@ -1501,7 +1554,7 @@ app.delete('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAc
     ok: true
   });
 }));
-app.get('/api/payment-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
+app.get('/api/payment-settings', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, asyncRoute(async (req, res) => {
   const r = await restaurants.findOne({
     id: req.user.restaurantId
   }, {
@@ -1519,7 +1572,7 @@ app.get('/api/payment-settings', auth, requireRole('restaurant_admin'), restaura
     upiName: r.upiName || ''
   });
 }));
-app.put('/api/payment-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
+app.put('/api/payment-settings', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, asyncRoute(async (req, res) => {
   const upiId = String(req.body?.upiId || '').trim(),
     upiName = String(req.body?.upiName || '').trim();
   if (upiId && !/^[A-Za-z0-9._-]{2,256}@[A-Za-z0-9.-]{2,64}$/.test(upiId)) return res.status(400).json({
@@ -1797,10 +1850,10 @@ async function sendBackupDrive(restaurant, connection, snapshot) {
     throw Object.assign(Error('Google Drive backup could not be saved. ' + e.message), { status: 502 });
   }
 }
-app.get('/api/backup/drive', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
+app.get('/api/backup/drive', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, asyncRoute(async (req, res) => {
   res.json(driveStatus(await connectionFor(req.user.restaurantId)));
 }));
-app.post('/api/backup/drive/connect', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('drive-connect', 10, 600000), asyncRoute(async (req, res) => {
+app.post('/api/backup/drive/connect', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, tenantThrottle('drive-connect', 10, 600000), asyncRoute(async (req, res) => {
   const cfg = driveConfig();
   if (!cfg) return res.status(503).json({ error: 'Google Drive is not configured on the server yet.' });
   const state = crypto.randomBytes(32).toString('base64url');
@@ -1840,7 +1893,7 @@ app.get('/api/backup/drive/callback', asyncRoute(async (req, res) => {
     return fail();
   }
 }));
-app.post('/api/backup/drive/send-now', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('drive-backup', 6, 60 * 60000), asyncRoute(async (req, res) => {
+app.post('/api/backup/drive/send-now', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, tenantThrottle('drive-backup', 6, 60 * 60000), asyncRoute(async (req, res) => {
   const restaurant = await restaurants.findOne({ id: req.user.restaurantId });
   const connection = await connectionFor(req.user.restaurantId);
   if (!connection) return res.status(400).json({ error: 'Connect Google Drive first.' });
@@ -1848,7 +1901,7 @@ app.post('/api/backup/drive/send-now', auth, requireRole('restaurant_admin'), re
     res.json(await sendBackupDrive(restaurant, connection));
   } catch (e) { sendError(res, e); }
 }));
-app.get('/api/backup/drive/latest', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('drive-restore', 20, 60 * 60000), asyncRoute(async (req, res) => {
+app.get('/api/backup/drive/latest', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, tenantThrottle('drive-restore', 20, 60 * 60000), asyncRoute(async (req, res) => {
   const connection = await connectionFor(req.user.restaurantId);
   try {
     const token = await tokenForDrive(connection);
@@ -1859,13 +1912,13 @@ app.get('/api/backup/drive/latest', auth, requireRole('restaurant_admin'), resta
     res.status(e.status || 502).json({ error: e.message || 'The Google Drive backup could not be opened.' });
   }
 }));
-app.get('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
+app.get('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, asyncRoute(async (req, res) => {
   const r = await restaurants.findOne({
     id: req.user.restaurantId
   });
   res.json(backupStatus(r || {}, await connectionFor(req.user.restaurantId)));
 }));
-app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
+app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, asyncRoute(async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (email && !autoBackup.isEmail(email)) return res.status(400).json({
     error: 'Enter a valid email address, like name@gmail.com'
@@ -1888,7 +1941,7 @@ app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restauran
   res.json(backupStatus(r || {}, await connectionFor(req.user.restaurantId)));
 }));
 // "Send a backup now": also a quick test that the automatic email works.
-app.post('/api/backup/send-now', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('backup-mail', 6, 60 * 60 * 1000), asyncRoute(async (req, res) => {
+app.post('/api/backup/send-now', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, tenantThrottle('backup-mail', 6, 60 * 60 * 1000), asyncRoute(async (req, res) => {
   try {
     const r = await restaurants.findOne({
       id: req.user.restaurantId
@@ -1989,6 +2042,7 @@ app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'
       taxRate: 1,
       taxLabel: 1,
       features: 1,
+      appLock: 1,
       upiId: 1,
       upiName: 1,
       website: 1,
@@ -2001,6 +2055,8 @@ app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'
   if (!r) return res.status(404).json({
     error: 'Restaurant profile not found.'
   });
+  const lockStatus = appLock.publicLock(r.appLock);
+  delete r.appLock;
   if (req.user.role === 'restaurant_staff') {
     const permissions = req.user.permissions || [],
       profile = {
@@ -2008,6 +2064,7 @@ app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'
         username: req.user.username,
         role: 'restaurant_staff',
         permissions,
+        appLock: lockStatus,
         features: r.features || {},
         subscription: {
       ...subscription.subscriptionOf(req.restaurantAccount),
@@ -2036,6 +2093,7 @@ app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'
   delete r.lastAutoBackupError;
   res.json({
     ...r,
+    appLock: lockStatus,
     role: 'restaurant_admin',
     permissions: ['billing', 'orders', 'payments', 'menu', 'inventory', 'purchases', 'expenses', 'reports', 'staff'],
     backupHealth,
