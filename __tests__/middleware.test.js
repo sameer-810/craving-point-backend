@@ -8,6 +8,7 @@
 
 const express = require('express');
 const request = require('supertest');
+const clientIp = require('../lib/clientIp');
 
 // ─────────────────────────────────────────────────────────────
 // Local copies of the middleware under test
@@ -219,5 +220,22 @@ describe('Express baseline behaviour', () => {
       .set('Content-Type', 'application/json')
       .expect(200);
     expect(res.body.printerId).toBe('p1');
+  });
+});
+
+describe('clientIp', () => {
+  test('uses Express-resolved IP instead of a caller-supplied forwarded header', () => {
+    const req = {
+      ip: '198.51.100.24',
+      socket: { remoteAddress: '10.0.0.8' },
+      get: (name) => name.toLowerCase() === 'x-forwarded-for' ? '203.0.113.77' : '203.0.113.88',
+    };
+
+    expect(clientIp(req)).toBe('198.51.100.24');
+  });
+
+  test('falls back to the socket address if Express has no valid IP', () => {
+    expect(clientIp({ ip: 'invalid', socket: { remoteAddress: '10.0.0.8' } })).toBe('10.0.0.8');
+    expect(clientIp({ ip: 'invalid', socket: { remoteAddress: 'invalid' } })).toBe('unknown');
   });
 });

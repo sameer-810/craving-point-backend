@@ -7,8 +7,9 @@ const express = require('express'),
   {
     MongoClient
   } = require('mongodb'),
-  crypto = require('crypto'),
-  net = require('net');
+  crypto = require('crypto');
+const clientIp = require('./lib/clientIp');
+const asyncRoute = require('./lib/asyncRoute');
 const QRCode = require('qrcode');
 const mongoSanitize = require('express-mongo-sanitize');
 const cloudinary = require('cloudinary').v2;
@@ -303,42 +304,43 @@ async function createSession(claims) {
     expiresIn: '12h'
   });
 }
-function auth(req, res, next) {
-  (async () => {
-    const h = req.headers.authorization || '';
-    if (!h.startsWith('Bearer ')) throw Error();
+const auth = asyncRoute(async (req, res, next) => {
+  const unauthorized = () => res.status(401).json({ error: 'Your sign-in expired. Please sign in again.' });
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Bearer ')) return unauthorized();
+  try {
     req.user = jwt.verify(h.slice(7), process.env.JWT_SECRET);
-    if (!req.user.sid) throw Error();
-    const session = await sessions.findOne({
-      id: req.user.sid,
-      expiresAt: {
-        $gt: new Date()
+  } catch {
+    return unauthorized();
+  }
+  if (!req.user.sid) return unauthorized();
+  const session = await sessions.findOne({
+    id: req.user.sid,
+    expiresAt: {
+      $gt: new Date()
+    }
+  });
+  if (!session || session.role !== req.user.role || session.sub !== req.user.sub || session.restaurantId !== (req.user.restaurantId || null) || session.staffId !== (req.user.staffId || null)) return unauthorized();
+  if (req.user.role === 'platform_admin') {
+    const setting = await platformSettings.findOne({
+      _id: 'platform-admin'
+    }, {
+      projection: {
+        tokenVersion: 1
       }
     });
-    if (!session || session.role !== req.user.role || session.sub !== req.user.sub || session.restaurantId !== (req.user.restaurantId || null) || session.staffId !== (req.user.staffId || null)) throw Error();
-    if (req.user.role === 'platform_admin') {
-      const setting = await platformSettings.findOne({
-        _id: 'platform-admin'
-      }, {
-        projection: {
-          tokenVersion: 1
-        }
-      });
-      if (Number(req.user.ver || 0) !== Number(setting?.tokenVersion || 0)) throw Error();
-    }
-    next();
-  })().catch(() => res.status(401).json({
-    error: 'Your sign-in expired. Please sign in again.'
-  }));
-}
-app.post('/api/auth/logout', auth, async (req, res) => {
+    if (Number(req.user.ver || 0) !== Number(setting?.tokenVersion || 0)) return unauthorized();
+  }
+  next();
+});
+app.post('/api/auth/logout', auth, asyncRoute(async (req, res) => {
   await sessions.deleteOne({
     id: req.user.sid
   });
   res.json({
     ok: true
   });
-});
+}));
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -349,7 +351,7 @@ const upload = multer({
     cb(allowed.includes(file.mimetype) ? null : new Error('Invalid file type'), allowed.includes(file.mimetype));
   }
 });
-app.post('/api/upload', auth, requireRole('restaurant_admin', 'restaurant_staff'), upload.single('image'), async (req, res) => {
+app.post('/api/upload', auth, requireRole('restaurant_admin', 'restaurant_staff'), upload.single('image'), asyncRoute(async (req, res) => {
   if (!isCloudinaryConfigured()) {
     return res.status(503).json({
       error: 'Image upload is not configured. Contact support.'
@@ -386,11 +388,7 @@ app.post('/api/upload', auth, requireRole('restaurant_admin', 'restaurant_staff'
       error: 'Failed to process upload. Please try again.'
     });
   }
-});
-function clientIp(req) {
-  for (const candidate of [req.get('cf-connecting-ip'), req.get('x-forwarded-for')?.split(',')[0]?.trim()]) if (candidate && net.isIP(candidate)) return candidate;
-  return req.socket.remoteAddress || 'unknown';
-}
+}));
 /* Audit logger — structured JSON lines for security events */
 function auditLog(event, req, extra = {}) {
   try {
@@ -622,7 +620,7 @@ function restaurantAccess(req, res, next) {
     res.status(e.status || 500).json({
       error: e.status ? e.message : 'Server error. Please try again.'
     });
-  });
+  }).catch(next);
 }
 // Who to contact to buy the full plan (set by the platform admin in Settings); shown on the lock screen.
 let supportContactCache = {
@@ -649,7 +647,7 @@ async function supportContact() {
 app.get('/health', (req, res) => res.json({
   ok: true
 }));
-app.post('/api/auth/platform/login', loginThrottle, async (req, res) => {
+app.post('/api/auth/platform/login', loginThrottle, asyncRoute(async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase(),
     password = String(req.body?.password || '');
   if (Buffer.byteLength(email, 'utf8') > 254 || Buffer.byteLength(password, 'utf8') > 72) {
@@ -688,8 +686,8 @@ app.post('/api/auth/platform/login', loginThrottle, async (req, res) => {
     token,
     role: 'platform_admin'
   });
-});
-app.post('/api/auth/login', loginThrottle, async (req, res) => {
+}));
+app.post('/api/auth/login', loginThrottle, asyncRoute(async (req, res) => {
   const loginId = String(req.body?.email || req.body?.loginId || '').trim(),
     loginLower = loginId.toLowerCase(),
     password = String(req.body?.password || '');
@@ -799,8 +797,8 @@ app.post('/api/auth/login', loginThrottle, async (req, res) => {
     role: 'restaurant_staff',
     mustChangePassword: staff.mustChangePassword
   });
-});
-app.post('/api/auth/change-password', auth, requireRole('restaurant_admin', 'restaurant_staff'), async (req, res) => {
+}));
+app.post('/api/auth/change-password', auth, requireRole('restaurant_admin', 'restaurant_staff'), asyncRoute(async (req, res) => {
   const p = String(req.body?.password || '');
   if (!passwordIsValid(p)) return res.status(400).json({
     error: 'Choose a password with at least 12 characters and no more than 72 UTF-8 bytes.'
@@ -833,8 +831,8 @@ app.post('/api/auth/change-password', auth, requireRole('restaurant_admin', 'res
     ok: true,
     reauthenticate: true
   });
-});
-app.get('/api/platform/restaurants', auth, requireRole('platform_admin'), async (req, res) => {
+}));
+app.get('/api/platform/restaurants', auth, requireRole('platform_admin'), asyncRoute(async (req, res) => {
   const rows = await restaurants.find({}).sort({
     createdAt: -1
   }).toArray();
@@ -879,8 +877,8 @@ app.get('/api/platform/restaurants', auth, requireRole('platform_admin'), async 
       lastError: r.lastAutoBackupError || ''
     } : null
   })));
-});
-app.post('/api/platform/restaurants', auth, requireRole('platform_admin'), async (req, res) => {
+}));
+app.post('/api/platform/restaurants', auth, requireRole('platform_admin'), asyncRoute(async (req, res) => {
   const b = req.body || {},
     name = String(b.name || '').trim(),
     ownerName = String(b.ownerName || '').trim(),
@@ -999,8 +997,8 @@ app.post('/api/platform/restaurants', auth, requireRole('platform_admin'), async
     });
     throw e;
   }
-});
-app.put('/api/platform/restaurants/:id', auth, requireRole('platform_admin'), safeId, async (req, res) => {
+}));
+app.put('/api/platform/restaurants/:id', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
   const b = req.body || {},
     name = String(b.name || '').trim(),
     ownerName = String(b.ownerName || '').trim(),
@@ -1086,8 +1084,8 @@ app.put('/api/platform/restaurants/:id', auth, requireRole('platform_admin'), sa
     });
     throw e;
   }
-});
-app.patch('/api/platform/restaurants/:id/status', auth, requireRole('platform_admin'), safeId, async (req, res) => {
+}));
+app.patch('/api/platform/restaurants/:id/status', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
   const active = !!req.body?.active,
     update = {
       $set: {
@@ -1109,9 +1107,9 @@ app.patch('/api/platform/restaurants/:id/status', auth, requireRole('platform_ad
     id: r.id,
     active: r.active
   });
-});
+}));
 // Platform admin: activate the full plan, or extend / restart the trial.
-app.patch('/api/platform/restaurants/:id/subscription', auth, requireRole('platform_admin'), safeId, async (req, res) => {
+app.patch('/api/platform/restaurants/:id/subscription', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
   const b = req.body || {},
     action = String(b.action || '');
   const r = await restaurants.findOne({
@@ -1161,10 +1159,10 @@ app.patch('/api/platform/restaurants/:id/subscription', auth, requireRole('platf
     id: r.id,
     subscription: subscription.subscriptionOf(set)
   });
-});
+}));
 // Platform admin: a one-time activation code to give the owner after payment (days 0 or empty = full plan).
 // Only a hash is stored and the code is shown once; a new code replaces the previous one.
-app.post('/api/platform/restaurants/:id/activation-code', auth, requireRole('platform_admin'), safeId, async (req, res) => {
+app.post('/api/platform/restaurants/:id/activation-code', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
   const b = req.body || {},
     full = b.days === undefined || b.days === null || b.days === '' || Number(b.days) === 0,
     days = full ? 0 : subscription.validDays(b.days);
@@ -1192,8 +1190,8 @@ app.post('/api/platform/restaurants/:id/activation-code', auth, requireRole('pla
     code,
     days
   });
-});
-app.post('/api/platform/restaurants/:id/reset-password', auth, requireRole('platform_admin'), safeId, async (req, res) => {
+}));
+app.post('/api/platform/restaurants/:id/reset-password', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
   const r = await restaurants.findOne({
     id: req.params.id
   });
@@ -1215,8 +1213,8 @@ app.post('/api/platform/restaurants/:id/reset-password', auth, requireRole('plat
   res.json({
     temporaryPassword
   });
-});
-app.delete('/api/platform/restaurants/:id', auth, requireRole('platform_admin'), safeId, async (req, res) => {
+}));
+app.delete('/api/platform/restaurants/:id', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
   const r = await restaurants.findOneAndDelete({
     id: req.params.id
   });
@@ -1229,8 +1227,8 @@ app.delete('/api/platform/restaurants/:id', auth, requireRole('platform_admin'),
   res.json({
     ok: true
   });
-});
-app.post('/api/platform/password', auth, requireRole('platform_admin'), async (req, res) => {
+}));
+app.post('/api/platform/password', auth, requireRole('platform_admin'), asyncRoute(async (req, res) => {
   const current = String(req.body?.currentPassword || ''),
     next = String(req.body?.newPassword || '');
   if (!(await bcrypt.compare(current, platformHash))) return res.status(400).json({
@@ -1260,8 +1258,8 @@ app.post('/api/platform/password', auth, requireRole('platform_admin'), async (r
     ok: true,
     reauthenticate: true
   });
-});
-app.get('/api/platform/settings', auth, requireRole('platform_admin'), async (req, res) => {
+}));
+app.get('/api/platform/settings', auth, requireRole('platform_admin'), asyncRoute(async (req, res) => {
   const x = await platformSettings.findOne({
     _id: 'platform-admin'
   }, {
@@ -1280,8 +1278,8 @@ app.get('/api/platform/settings', auth, requireRole('platform_admin'), async (re
     button: '#b42332',
     ...(x?.appearance || {})
   });
-});
-app.put('/api/platform/settings', auth, requireRole('platform_admin'), async (req, res) => {
+}));
+app.put('/api/platform/settings', auth, requireRole('platform_admin'), asyncRoute(async (req, res) => {
   const b = req.body || {},
     appearance = {
       name: String(b.name || '').trim().slice(0, 60),
@@ -1309,13 +1307,13 @@ app.put('/api/platform/settings', auth, requireRole('platform_admin'), async (re
   });
   supportContactCache.at = 0;
   res.json(appearance);
-});
+}));
 app.get('/api/platform/profile', auth, requireRole('platform_admin'), (req, res) => res.json({
   email: req.user.sub,
   role: 'platform_admin'
 }));
 const STAFF_PERMISSIONS = ['billing', 'orders', 'payments', 'menu', 'inventory', 'purchases', 'expenses', 'reports'];
-app.get('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, async (req, res) => {
+app.get('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
   const account = await restaurants.findOne({
     id: req.user.restaurantId
   }, {
@@ -1341,8 +1339,8 @@ app.get('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, a
     mustChangePassword: x.mustChangePassword,
     createdAt: x.createdAt
   })));
-});
-app.post('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, async (req, res) => {
+}));
+app.post('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
   const account = await restaurants.findOne({
     id: req.user.restaurantId
   }, {
@@ -1421,8 +1419,8 @@ app.post('/api/staff', auth, requireRole('restaurant_admin'), restaurantAccess, 
     });
     throw e;
   }
-});
-app.patch('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAccess, safeId, async (req, res) => {
+}));
+app.patch('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAccess, safeId, asyncRoute(async (req, res) => {
   const b = req.body || {},
     permissions = [...new Set((Array.isArray(b.permissions) ? b.permissions : []).filter(x => STAFF_PERMISSIONS.includes(x) && (['billing', 'orders', 'reports'].includes(x) || req.restaurantAccount.features?.[x] !== false)))];
   if (!permissions.length) return res.status(400).json({
@@ -1448,8 +1446,8 @@ app.patch('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAcc
   res.json({
     ok: true
   });
-});
-app.post('/api/staff/:id/reset-password', auth, requireRole('restaurant_admin'), restaurantAccess, safeId, async (req, res) => {
+}));
+app.post('/api/staff/:id/reset-password', auth, requireRole('restaurant_admin'), restaurantAccess, safeId, asyncRoute(async (req, res) => {
   const x = await staffAccounts.findOne({
     id: req.params.id,
     restaurantId: req.user.restaurantId
@@ -1472,8 +1470,8 @@ app.post('/api/staff/:id/reset-password', auth, requireRole('restaurant_admin'),
   res.json({
     temporaryPassword
   });
-});
-app.delete('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAccess, safeId, async (req, res) => {
+}));
+app.delete('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAccess, safeId, asyncRoute(async (req, res) => {
   const x = await staffAccounts.deleteOne({
     id: req.params.id,
     restaurantId: req.user.restaurantId
@@ -1484,8 +1482,8 @@ app.delete('/api/staff/:id', auth, requireRole('restaurant_admin'), restaurantAc
   res.json({
     ok: true
   });
-});
-app.get('/api/payment-settings', auth, requireRole('restaurant_admin'), restaurantAccess, async (req, res) => {
+}));
+app.get('/api/payment-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
   const r = await restaurants.findOne({
     id: req.user.restaurantId
   }, {
@@ -1502,8 +1500,8 @@ app.get('/api/payment-settings', auth, requireRole('restaurant_admin'), restaura
     upiId: r.upiId || '',
     upiName: r.upiName || ''
   });
-});
-app.put('/api/payment-settings', auth, requireRole('restaurant_admin'), restaurantAccess, async (req, res) => {
+}));
+app.put('/api/payment-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
   const upiId = String(req.body?.upiId || '').trim(),
     upiName = String(req.body?.upiName || '').trim();
   if (upiId && !/^[A-Za-z0-9._-]{2,256}@[A-Za-z0-9.-]{2,64}$/.test(upiId)) return res.status(400).json({
@@ -1528,8 +1526,8 @@ app.put('/api/payment-settings', auth, requireRole('restaurant_admin'), restaura
     upiId,
     upiName
   });
-});
-app.post('/api/upi/qr', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('upi-qr', 120, 3600000), async (req, res) => {
+}));
+app.post('/api/upi/qr', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('upi-qr', 120, 3600000), asyncRoute(async (req, res) => {
   if (req.user.role === 'restaurant_staff' && !(req.user.permissions || []).some(x => ['billing', 'payments'].includes(x))) return res.status(403).json({
     error: 'Billing or payments permission is required to create payment requests.'
   });
@@ -1581,7 +1579,7 @@ app.post('/api/upi/qr', auth, requireRole('restaurant_admin', 'restaurant_staff'
       error: 'Could not generate the UPI QR. Please try again.'
     });
   }
-});
+}));
 // The owner's account without the trial check (restaurantAccess refuses a locked account).
 async function ownAccount(req) {
   const account = await restaurants.findOne({
@@ -1598,7 +1596,7 @@ async function ownAccount(req) {
 const sendError = (res, e) => res.status(e.status || 500).json({
   error: e.status ? e.message : 'Server error. Please try again.'
 });
-app.get('/api/subscription', auth, requireRole('restaurant_admin', 'restaurant_staff'), async (req, res) => {
+app.get('/api/subscription', auth, requireRole('restaurant_admin', 'restaurant_staff'), asyncRoute(async (req, res) => {
   try {
     const account = await ownAccount(req);
     res.json({
@@ -1608,8 +1606,8 @@ app.get('/api/subscription', auth, requireRole('restaurant_admin', 'restaurant_s
   } catch (e) {
     sendError(res, e);
   }
-});
-app.post('/api/subscription/activate', auth, requireRole('restaurant_admin'), tenantThrottle('activate', 8, 15 * 60 * 1000), async (req, res) => {
+}));
+app.post('/api/subscription/activate', auth, requireRole('restaurant_admin'), tenantThrottle('activate', 8, 15 * 60 * 1000), asyncRoute(async (req, res) => {
   try {
     const account = await ownAccount(req);
     if (!subscription.codeMatches(req.body?.code, account.activationCodeHash)) {
@@ -1655,7 +1653,7 @@ app.post('/api/subscription/activate', auth, requireRole('restaurant_admin'), te
   } catch (e) {
     sendError(res, e);
   }
-});
+}));
 // ---------- automatic daily backup by email ----------
 // Needs SMTP_USER + SMTP_PASS (a Gmail address and its Google "App password") and CRON_SECRET on the server.
 let mailer = null;
@@ -1736,13 +1734,13 @@ const backupStatus = r => ({
   lastBytes: r.lastAutoBackupBytes || 0,
   lastError: r.lastAutoBackupError || ''
 });
-app.get('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, async (req, res) => {
+app.get('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
   const r = await restaurants.findOne({
     id: req.user.restaurantId
   });
   res.json(backupStatus(r || {}));
-});
-app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, async (req, res) => {
+}));
+app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, asyncRoute(async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (email && !autoBackup.isEmail(email)) return res.status(400).json({
     error: 'Enter a valid email address, like name@gmail.com'
@@ -1762,9 +1760,9 @@ app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restauran
     id: req.user.restaurantId
   });
   res.json(backupStatus(r || {}));
-});
+}));
 // "Send a backup now": also a quick test that the automatic email works.
-app.post('/api/backup/send-now', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('backup-mail', 6, 60 * 60 * 1000), async (req, res) => {
+app.post('/api/backup/send-now', auth, requireRole('restaurant_admin'), restaurantAccess, tenantThrottle('backup-mail', 6, 60 * 60 * 1000), asyncRoute(async (req, res) => {
   try {
     const r = await restaurants.findOne({
       id: req.user.restaurantId
@@ -1781,7 +1779,7 @@ app.post('/api/backup/send-now', auth, requireRole('restaurant_admin'), restaura
   } catch (e) {
     sendError(res, e);
   }
-});
+}));
 // Called once a night by a scheduler. Sends today's backup to every active restaurant that set an address
 // and has not had one today. Answers at once and works in the background (the scheduler may time out
 // while the free server wakes up).
@@ -1819,7 +1817,7 @@ function cronKeyOk(req) {
     b = crypto.createHash('sha256').update(got).digest();
   return crypto.timingSafeEqual(a, b);
 }
-app.all('/api/cron/daily-backup', async (req, res) => {
+app.all('/api/cron/daily-backup', asyncRoute(async (req, res) => {
   if (!cronKeyOk(req)) return res.status(403).json({
     error: 'Not allowed.'
   });
@@ -1866,8 +1864,8 @@ app.all('/api/cron/daily-backup', async (req, res) => {
   } finally {
     cronRunning = false;
   }
-});
-app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, async (req, res) => {
+}));
+app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, asyncRoute(async (req, res) => {
   const r = await restaurants.findOne({
     id: req.user.restaurantId
   }, {
@@ -1932,7 +1930,7 @@ app.get('/api/profile', auth, requireRole('restaurant_admin', 'restaurant_staff'
       contact: await supportContact()
     }
   });
-});
+}));
 // One background photo move per restaurant at a time. Uploads happen once, then the links are
 // applied to the latest saved data (re-read each try) so edits made meanwhile are never overwritten.
 const imageMoves = new Set();
@@ -1984,7 +1982,7 @@ function moveImagesInBackground(req) {
     }
   })().catch(e => console.error('Image move failed:', e.message)).finally(() => imageMoves.delete(restaurantId));
 }
-app.get('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, async (req, res) => {
+app.get('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, asyncRoute(async (req, res) => {
   let q = await states.findOne({ restaurantId: req.user.restaurantId });
   if (q) {
     const before = Number(q.rev) || 0;
@@ -2006,8 +2004,8 @@ app.get('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
     _rev: rev,
     ...staffView(data, req.user.permissions)
   });
-});
-app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('state-write', 300, 60000), async (req, res) => {
+}));
+app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('state-write', 300, 60000), asyncRoute(async (req, res) => {
   const d = req.body;
   if (!d || !Array.isArray(d.menu) || !Array.isArray(d.inventory) || !Array.isArray(d.orders)) return res.status(400).json({
     error: 'State must include menu, inventory, and orders arrays.'
@@ -2107,10 +2105,10 @@ app.put('/api/state', auth, requireRole('restaurant_admin', 'restaurant_staff'),
   res.status(409).json({
     error: 'Another device is saving at the same moment. Please try again.'
   });
-});
+}));
 
 // Revision of the saved data, so devices can check cheaply whether another device changed something.
-app.get('/api/state/rev', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, async (req, res) => {
+app.get('/api/state/rev', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, asyncRoute(async (req, res) => {
   const restaurantId = req.user.restaurantId;
   let q = await states.findOne({ restaurantId }, {
     projection: { rev: 1, 'data.menu.id': 1, 'data.menu.menuRev': 1 },
@@ -2123,7 +2121,7 @@ app.get('/api/state/rev', auth, requireRole('restaurant_admin', 'restaurant_staf
   res.json({
     rev: Number(q?.rev) || 0
   });
-});
+}));
 
 // Dish photos: uploaded once, then referenced by link from the menu.
 function publicBase(req) {
@@ -2143,7 +2141,7 @@ async function storeImage(req, src) {
   });
   return r.secure_url;
 }
-app.post('/api/images', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('image-upload', 60, 60000), async (req, res) => {
+app.post('/api/images', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('image-upload', 60, 60000), asyncRoute(async (req, res) => {
   if (req.user.role === 'restaurant_staff' && !(req.user.permissions || []).includes('menu')) return res.status(403).json({
     error: 'You do not have permission to change menu photos.'
   });
@@ -2161,8 +2159,8 @@ app.post('/api/images', auth, requireRole('restaurant_admin', 'restaurant_staff'
       error: e.status === 503 ? e.message : 'Could not upload the photo. Please try again.'
     });
   }
-});
-app.get('/api/images/:id', async (req, res) => {
+}));
+app.get('/api/images/:id', asyncRoute(async (req, res) => {
   const id = String(req.params.id || '');
   if (!/^[a-f0-9]{32}$/.test(id)) return res.status(404).end();
   const img = await menuImages.findOne({
@@ -2176,7 +2174,7 @@ app.get('/api/images/:id', async (req, res) => {
     'Cross-Origin-Resource-Policy': 'cross-origin'
   });
   res.send(Buffer.from(img.data.buffer ?? img.data));
-});
+}));
 function rewriteMongoImageLinks(data, imageId, cloudinaryUrl) {
   let changed = false;
   const marker = `/api/images/${imageId}`;
@@ -2240,7 +2238,7 @@ async function migrateMongoImagesToCloudinary() {
   if (remaining) console.warn(`${remaining} legacy menu image(s) could not be migrated and remain in MongoDB.`);
   else if (migratedCount) console.log(`Migrated ${migratedCount} legacy menu image(s) from MongoDB to Cloudinary.`);
 }
-app.post('/api/notifications/order', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('customer-messages', 240, 3600000), async (req, res) => {
+app.post('/api/notifications/order', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('customer-messages', 240, 3600000), asyncRoute(async (req, res) => {
   const stateDoc = await states.findOne({
       restaurantId: req.user.restaurantId
     }),
@@ -2316,8 +2314,8 @@ app.post('/api/notifications/order', auth, requireRole('restaurant_admin', 'rest
       error: error.message || 'Could not send the confirmation.'
     });
   }
-});
-app.post('/api/notifications/reservation', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('customer-messages', 240, 3600000), async (req, res) => {
+}));
+app.post('/api/notifications/reservation', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('customer-messages', 240, 3600000), asyncRoute(async (req, res) => {
   const stateDoc = await states.findOne({
       restaurantId: req.user.restaurantId
     }),
@@ -2395,8 +2393,8 @@ app.post('/api/notifications/reservation', auth, requireRole('restaurant_admin',
       error: error.message || 'Could not send the confirmation.'
     });
   }
-});
-app.post('/api/menu-items/:itemId/image', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, safeId, upload.single('image'), async (req, res) => {
+}));
+app.post('/api/menu-items/:itemId/image', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, safeId, upload.single('image'), asyncRoute(async (req, res) => {
   if (!isCloudinaryConfigured()) {
     return res.status(503).json({
       error: 'Image upload is not configured. Contact support.'
@@ -2465,8 +2463,8 @@ app.post('/api/menu-items/:itemId/image', auth, requireRole('restaurant_admin', 
       error: 'Failed to process upload. Please try again.'
     });
   }
-});
-app.get('/api/menu-items/:itemId/images', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, safeId, async (req, res) => {
+}));
+app.get('/api/menu-items/:itemId/images', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, safeId, asyncRoute(async (req, res) => {
   const itemId = req.params.itemId,
     doc = await states.findOne({
       restaurantId: req.user.restaurantId
@@ -2482,7 +2480,7 @@ app.get('/api/menu-items/:itemId/images', auth, requireRole('restaurant_admin', 
     image: item.image || null,
     variantImages: item.variantImages || {}
   });
-});
+}));
 /* ============ THERMAL PRINTER API ============ */
 const ThermalPrinterService = require('./print-service.js');
 const printerService = new ThermalPrinterService();
@@ -2502,7 +2500,7 @@ app.get('/api/print/printers', auth, requireRole('restaurant_admin', 'restaurant
     });
   }
 });
-app.post('/api/print/test/:printerId', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, safePrinterId, async (req, res) => {
+app.post('/api/print/test/:printerId', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, safePrinterId, asyncRoute(async (req, res) => {
   try {
     const result = await printerService.testPrinter(req.params.printerId);
     res.json({
@@ -2514,8 +2512,8 @@ app.post('/api/print/test/:printerId', auth, requireRole('restaurant_admin', 're
       error: 'Printer is not reachable. Check it is on and connected to the network.'
     });
   }
-});
-app.post('/api/print/bill', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, async (req, res) => {
+}));
+app.post('/api/print/bill', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, asyncRoute(async (req, res) => {
   try {
     const {
       printerId,
@@ -2535,7 +2533,7 @@ app.post('/api/print/bill', auth, requireRole('restaurant_admin', 'restaurant_st
       error: 'Print failed. Check the printer connection and try again.'
     });
   }
-});
+}));
 app.use((err, req, res, next) => {
   const rid = req.requestId || '-';
   console.error('[ERROR]', JSON.stringify({
@@ -2544,7 +2542,7 @@ app.use((err, req, res, next) => {
     message: err?.message || String(err),
     stack: process.env.NODE_ENV === 'development' ? err?.stack : undefined
   }));
-  if (res.headersSent) return;
+  if (res.headersSent) return next(err);
   res.status(500).json({
     error: 'Server error. Please try again.'
   });
