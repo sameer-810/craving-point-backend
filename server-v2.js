@@ -27,6 +27,8 @@ const subscription = require('./lib/subscription');
 const autoBackup = require('./lib/autoBackup');
 const driveBackup = require('./lib/driveBackup');
 const { catalogSources, applyCatalogLinks } = require('./lib/catalogPhotos');
+const { GENERATED_MENU_PHOTOS, applyGeneratedPhotoAliases } = require('./lib/generatedMenuPhotos');
+const path = require('path');
 const dailySummary = require('./lib/dailySummary');
 const appLock = require('./lib/appLock');
 const nodemailer = require('nodemailer');
@@ -164,6 +166,9 @@ const initialState = {
 const websiteMenu = require('./lib/cravingPointMenu.json');
 const catalogPhotoSources = catalogSources(websiteMenu);
 const catalogPhotoLinks = new Map();
+const generatedSources = new Map(websiteMenu.filter(d => GENERATED_MENU_PHOTOS[d.id]).map(d => [d.id, d.image]));
+const generatedVersions = new Set();
+const catalogPhotoAliases = new Map();
 function updateSeedPhotoLinks() {
   const result = applyCatalogLinks(websiteMenu, catalogPhotoLinks);
   if (result.changed) websiteMenu.splice(0, websiteMenu.length, ...result.menu);
@@ -224,7 +229,11 @@ async function init() {
   catalogImages = db.collection('catalog_photo_links');
   if (isCloudinaryConfigured()) {
     const savedLinks = await catalogImages.find({ cloud: process.env.CLOUDINARY_CLOUD_NAME }).toArray();
-    for (const link of savedLinks) if (catalogPhotoSources.includes(link.source) && link.url) catalogPhotoLinks.set(link.source, link.url);
+    for (const link of savedLinks) if (catalogPhotoSources.includes(link.source) && link.url) {
+      catalogPhotoLinks.set(link.source, link.url);
+      if (link.assetVersion === 1) generatedVersions.add(link.source);
+      for (const old of link.previousUrls || []) if (old !== link.url) catalogPhotoAliases.set(old, link.url);
+    }
     updateSeedPhotoLinks();
   }
   await driveOAuthStates.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
@@ -2401,42 +2410,74 @@ async function migrateMongoImagesToCloudinary() {
   if (remaining) console.warn(`${remaining} legacy menu image(s) could not be migrated and remain in MongoDB.`);
   else if (migratedCount) console.log(`Migrated ${migratedCount} legacy menu image(s) from MongoDB to Cloudinary.`);
 }
-async function migrateCatalogPhotosToCloudinary() {
-  if (!isCloudinaryConfigured()) return;
-  // Only the known catalog URLs are uploaded. Existing custom Cloudinary photos remain intact.
-  for (const source of catalogPhotoSources) {
-    if (catalogPhotoLinks.has(source)) continue;
-    try {
-      const hash = crypto.createHash('sha256').update(source).digest('hex').slice(0, 24);
-      const result = await cloudinary.uploader.upload(source, {
-        resource_type: 'image', folder: 'craving-point/catalog', public_id: hash,
-        overwrite: false, unique_filename: false,
-      });
-      if (!result.secure_url || new URL(result.secure_url).protocol !== 'https:') throw Error('Cloudinary did not return a secure photo URL.');
-      await catalogImages.updateOne({ _id: `${process.env.CLOUDINARY_CLOUD_NAME}:${hash}` }, {
-        $set: { cloud: process.env.CLOUDINARY_CLOUD_NAME, source, url: result.secure_url },
-      }, { upsert: true });
-      catalogPhotoLinks.set(source, result.secure_url);
-    } catch (e) {
-      console.error('Catalog image could not be copied to Cloudinary:', e.message);
-    }
-  }
+async function syncCatalogPhotoLinks() {
   updateSeedPhotoLinks();
   if (!catalogPhotoLinks.size) return;
-  const cursor = states.find({ 'data.menu.image': { $in: [...catalogPhotoLinks.keys()] } });
+  const allPhotoLinks = new Map([...catalogPhotoLinks, ...catalogPhotoAliases]);
+  const cursor = states.find({ 'data.menu.image': { $in: [...allPhotoLinks.keys()] } });
   for await (const original of cursor) {
     let current = original;
     for (let attempt = 0; current && attempt < 5; attempt++) {
       const result = applyCatalogLinks(current.data?.menu, catalogPhotoLinks);
-      if (!result.changed) break;
+      const generated = applyGeneratedPhotoAliases(result.menu, generatedSources, catalogPhotoLinks, catalogPhotoAliases);
+      if (!result.changed && !generated.changed) break;
       const saved = await states.updateOne({ _id: current._id, rev: current.rev ?? null }, {
-        $set: { 'data.menu': result.menu, updatedAt: new Date() },
+        $set: { 'data.menu': generated.menu, updatedAt: new Date() },
         $inc: { rev: 1 },
       });
       if (saved.modifiedCount) break;
       current = await states.findOne({ _id: current._id });
     }
   }
+}
+async function migrateCatalogPhotosToCloudinary() {
+  if (!isCloudinaryConfigured()) return;
+  // Publish the supplied dish photos first, preserving any separately customized photos.
+  for (const [id, file] of Object.entries(GENERATED_MENU_PHOTOS)) {
+    const source = generatedSources.get(id);
+    if (!source || generatedVersions.has(source)) continue;
+    try {
+      const result = await cloudinary.uploader.upload(path.join(__dirname, 'assets', 'menu', file), {
+        resource_type: 'image', folder: 'craving-point/catalog', public_id: 'generated-v1-' + id,
+        overwrite: false, unique_filename: false,
+      });
+      if (!result.secure_url || new URL(result.secure_url).protocol !== 'https:') throw Error('Invalid Cloudinary URL.');
+      const previous = catalogPhotoLinks.get(source);
+      const previousUrls = [...new Set([...(previous ? [previous] : []),
+        ...[...catalogPhotoAliases].filter(([, target]) => target === previous).map(([old]) => old)])];
+      await catalogImages.updateOne({ _id: `${process.env.CLOUDINARY_CLOUD_NAME}:${crypto.createHash('sha256').update(source).digest('hex').slice(0, 24)}` }, {
+        $set: { cloud: process.env.CLOUDINARY_CLOUD_NAME, source, url: result.secure_url, assetVersion: 1, previousUrls },
+      }, { upsert: true });
+      for (const old of previousUrls) if (old !== result.secure_url) catalogPhotoAliases.set(old, result.secure_url);
+      catalogPhotoLinks.set(source, result.secure_url);
+      generatedVersions.add(source);
+    } catch (e) { console.error('Generated dish photo could not be published:', id, e.message); }
+  }
+  await syncCatalogPhotoLinks();
+  // Some website image paths return the SPA's HTML with HTTP 200. Do not send those to Cloudinary.
+  const remaining = catalogPhotoSources.filter(source => !catalogPhotoLinks.has(source) && ![...generatedSources.values()].includes(source));
+  let next = 0;
+  async function importWorker() {
+    while (next < remaining.length) {
+      const source = remaining[next++];
+      try {
+        const response = await fetch(source, { method: 'HEAD', signal: AbortSignal.timeout(8000) });
+        if (!response.ok || !String(response.headers.get('content-type') || '').toLowerCase().startsWith('image/')) continue;
+        const hash = crypto.createHash('sha256').update(source).digest('hex').slice(0, 24);
+        const result = await cloudinary.uploader.upload(source, {
+          resource_type: 'image', folder: 'craving-point/catalog', public_id: hash,
+          overwrite: false, unique_filename: false,
+        });
+        if (!result.secure_url || new URL(result.secure_url).protocol !== 'https:') throw Error('Invalid Cloudinary URL.');
+        await catalogImages.updateOne({ _id: `${process.env.CLOUDINARY_CLOUD_NAME}:${hash}` }, {
+          $set: { cloud: process.env.CLOUDINARY_CLOUD_NAME, source, url: result.secure_url },
+        }, { upsert: true });
+        catalogPhotoLinks.set(source, result.secure_url);
+      } catch { /* An unavailable website photo can be retried on the next startup. */ }
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, importWorker));
+  await syncCatalogPhotoLinks();
   console.log(`Cloudinary catalog photos: ${catalogPhotoLinks.size}/${catalogPhotoSources.length}`);
 }
 app.post('/api/notifications/order', auth, requireRole('restaurant_admin', 'restaurant_staff'), restaurantAccess, tenantThrottle('customer-messages', 240, 3600000), asyncRoute(async (req, res) => {
