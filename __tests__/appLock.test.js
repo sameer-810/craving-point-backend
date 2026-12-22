@@ -3,6 +3,7 @@ const secret = 'test-only-secret-that-is-at-least-32-characters';
 const user = { sid: 'session-1', role: 'restaurant_admin', restaurantId: 'restaurant-1' };
 test('PINs are six digits, hashed with a secret, and never exposed in status', async () => {
   expect(L.validPin('001234')).toBe(true);
+  expect(L.validPin('1234')).toBe(true);
   for (const pin of ['12345', '1234567', 'abcdef', 123456]) expect(L.validPin(pin)).toBe(false);
   expect(L.temporaryPin()).toMatch(/^\d{6}$/);
   const pinHash = await L.hashPin('001234', secret);

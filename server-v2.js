@@ -1133,7 +1133,7 @@ app.post('/api/app-lock/unlock', auth, requireRole('restaurant_admin', 'restaura
   const lock = req.restaurantAccount.appLock;
   if (!lock?.enabled) return res.json({ appLock: appLock.publicLock(lock), proof: '', expiresAt: 0 });
   const { pin, newPin } = req.body || {};
-  if (!appLock.validPin(pin) || (newPin !== undefined && !appLock.validPin(newPin))) return res.status(400).json({ error: 'Enter a six-digit PIN.' });
+  if (!appLock.validPin(pin) || (newPin !== undefined && !appLock.validPin(newPin))) return res.status(400).json({ error: 'Enter a 4 or 6 digit PIN.' });
   if (lock.temporary && req.user.role !== 'restaurant_admin') return res.status(403).json({ error: 'Ask the restaurant admin to set the management PIN first.' });
   if (lock.temporary && !newPin) return res.status(400).json({ error: 'Set your own PIN to continue.' });
   if (newPin && req.user.role !== 'restaurant_admin') return res.status(403).json({ error: 'Only the restaurant admin can change the PIN.' });
