@@ -743,7 +743,7 @@ app.post('/api/auth/login', loginThrottle, asyncRoute(async (req, res) => {
       username: loginLower
     }]
   }, {
-    projection: { id: 1, email: 1, passwordHash: 1, active: 1, tokenVersion: 1, mustChangePassword: 1 }
+    projection: { id: 1, email: 1, passwordHash: 1, active: 1, tokenVersion: 1, mustChangePassword: 1, plan: 1, trialEndsAt: 1 }
   }), staffAccounts.findOne({
     $or: [{
       email: loginLower
@@ -771,7 +771,8 @@ app.post('/api/auth/login', loginThrottle, asyncRoute(async (req, res) => {
     return res.json({
       token,
       role: 'restaurant_admin',
-      mustChangePassword: restaurant.mustChangePassword
+      mustChangePassword: restaurant.mustChangePassword,
+      subscription: subscription.subscriptionOf(restaurant)
     });
   }
   if (!staff || !(await bcrypt.compare(password, staff.passwordHash))) {
@@ -788,10 +789,7 @@ app.post('/api/auth/login', loginThrottle, asyncRoute(async (req, res) => {
   const owner = await restaurants.findOne({
     id: staff.restaurantId
   }, {
-    projection: {
-      active: 1,
-      tokenVersion: 1
-    }
+    projection: { active: 1, tokenVersion: 1, plan: 1, trialEndsAt: 1 }
   });
   if (!owner || owner.active === false) return res.status(403).json({
     error: 'This restaurant account is inactive.'
@@ -815,7 +813,8 @@ app.post('/api/auth/login', loginThrottle, asyncRoute(async (req, res) => {
   res.json({
     token,
     role: 'restaurant_staff',
-    mustChangePassword: staff.mustChangePassword
+    mustChangePassword: staff.mustChangePassword,
+    subscription: subscription.subscriptionOf(owner)
   });
 }));
 app.post('/api/auth/change-password', auth, requireRole('restaurant_admin', 'restaurant_staff'), asyncRoute(async (req, res) => {
@@ -911,7 +910,6 @@ app.post('/api/platform/restaurants', auth, requireRole('platform_admin'), async
     taxRate = Number(b.taxRate) || 0,
     businessType = String(b.businessType || 'restaurant'),
     website = String(b.website || '').trim(),
-    trialDays = subscription.trialDaysForNew(b.trialDays),
     features = {
       billing: true,
       orders: true,
@@ -927,9 +925,6 @@ app.post('/api/platform/restaurants', auth, requireRole('platform_admin'), async
       expenses: b.features?.expenses !== false,
       staff: b.features?.staff !== false
     };
-  if (trialDays === null) return res.status(400).json({
-    error: 'Trial days must be a whole number from 0 (full plan) to 3650.'
-  });
   if (!['restaurant', 'cafe', 'bakery', 'cloud_kitchen', 'food_truck', 'catering'].includes(businessType)) return res.status(400).json({
     error: 'Choose a valid restaurant business type.'
   });
@@ -978,9 +973,8 @@ app.post('/api/platform/restaurants', auth, requireRole('platform_admin'), async
       businessType,
       website,
       features,
-      ...(trialDays > 0 ? subscription.trialFields(trialDays, createdAt) : {
-        plan: 'full'
-      }),
+      plan: 'inactive',
+      trialEndsAt: null,
       passwordHash: await bcrypt.hash(temporaryPassword, 12),
       mustChangePassword: true,
       active: true,
@@ -1007,9 +1001,7 @@ app.post('/api/platform/restaurants', auth, requireRole('platform_admin'), async
         features,
         mustChangePassword: true,
         temporaryPassword,
-        subscription: subscription.subscriptionOf(trialDays > 0 ? subscription.trialFields(trialDays, createdAt) : {
-          plan: 'full'
-        })
+        subscription: subscription.subscriptionOf({ plan: 'inactive' })
       }
     });
   } catch (e) {
@@ -1163,6 +1155,16 @@ app.patch('/api/platform/restaurants/:id/status', auth, requireRole('platform_ad
         active
       }
     };
+  if (active) {
+    const previous = await restaurants.findOne({ id: req.params.id }, { projection: { active: 1 } });
+    if (previous?.active === false) {
+      // Re-enable sign-in for legacy suspended accounts, requiring a fresh subscription code.
+      update.$set.plan = 'inactive';
+      update.$set.trialEndsAt = null;
+      update.$unset = { activationCodeHash: '', activationCodeDays: '',
+      activationCodeMonths: '', activationCodeCreatedAt: '' };
+    }
+  }
   if (!active) update.$inc = {
     tokenVersion: 1
   };
@@ -1179,7 +1181,7 @@ app.patch('/api/platform/restaurants/:id/status', auth, requireRole('platform_ad
     active: r.active
   });
 }));
-// Platform admin: activate the full plan, or extend / restart the trial.
+// Platform admin: deactivate the subscription and invalidate any unused code.
 app.patch('/api/platform/restaurants/:id/subscription', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
   const b = req.body || {},
     action = String(b.action || '');
@@ -1189,25 +1191,10 @@ app.patch('/api/platform/restaurants/:id/subscription', auth, requireRole('platf
   if (!r) return res.status(404).json({
     error: 'Restaurant not found.'
   });
-  // full = lifetime; paid = paid subscription for N days; extend = more free-trial days; block = lock now
-  let set;
-  if (action === 'full') set = {
-    plan: 'full',
-    trialEndsAt: null
-  };else if (action === 'block') set = {
-    plan: 'blocked',
-    trialEndsAt: null
-  };else if (action === 'extend' || action === 'paid') {
-    const days = subscription.validDays(b.days);
-    if (!days) return res.status(400).json({
-      error: 'Enter the number of days (1 to 3650).'
-    });
-    // paid days start from the end of the current paid period, otherwise from today
-    const from = action === 'paid' && r.plan !== 'paid' ? new Date() : subscription.extendFrom(r);
-    set = action === 'paid' ? subscription.paidFields(days, from) : subscription.trialFields(days, from);
-  } else return res.status(400).json({
-    error: 'Choose lifetime, paid days, extend trial, or block.'
+  if (action !== 'deactivate' && action !== 'block') return res.status(400).json({
+    error: 'Deactivate the subscription or generate an activation code.'
   });
+  const set = { plan: 'inactive', trialEndsAt: null };
   await restaurants.updateOne({
     id: r.id
   }, {
@@ -1218,6 +1205,7 @@ app.patch('/api/platform/restaurants/:id/subscription', auth, requireRole('platf
     $unset: {
       activationCodeHash: '',
       activationCodeDays: '',
+      activationCodeMonths: '',
       activationCodeCreatedAt: ''
     }
   });
@@ -1231,14 +1219,14 @@ app.patch('/api/platform/restaurants/:id/subscription', auth, requireRole('platf
     subscription: subscription.subscriptionOf(set)
   });
 }));
-// Platform admin: a one-time activation code to give the owner after payment (days 0 or empty = full plan).
+// Platform admin: generate a one-time code for a calendar period, custom days, or lifetime.
 // Only a hash is stored and the code is shown once; a new code replaces the previous one.
 app.post('/api/platform/restaurants/:id/activation-code', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
-  const b = req.body || {},
-    full = b.days === undefined || b.days === null || b.days === '' || Number(b.days) === 0,
-    days = full ? 0 : subscription.validDays(b.days);
-  if (!full && !days) return res.status(400).json({
-    error: 'Enter the number of days (1 to 3650), or 0 for the full plan.'
+  const b = req.body || {};
+  const months = b.months === undefined ? null : b.months;
+  const days = months === null && b.days !== undefined && b.days !== null && b.days !== '' ? Number(b.days) : null;
+  if (months !== null ? ![1, 3, 12].includes(months) : days !== 0 && !subscription.validDays(days)) return res.status(400).json({
+    error: 'Choose 1, 3 or 12 months, lifetime, or 1 to 3650 custom days.'
   });
   const code = subscription.newActivationCode();
   const w = await restaurants.updateOne({
@@ -1246,7 +1234,8 @@ app.post('/api/platform/restaurants/:id/activation-code', auth, requireRole('pla
   }, {
     $set: {
       activationCodeHash: subscription.hashCode(code),
-      activationCodeDays: days,
+      activationCodeDays: days ?? 0,
+      activationCodeMonths: months,
       activationCodeCreatedAt: new Date()
     }
   });
@@ -1255,11 +1244,11 @@ app.post('/api/platform/restaurants/:id/activation-code', auth, requireRole('pla
   });
   auditLog('activation_code_created', req, {
     restaurantId: req.params.id,
-    days
+    days, months
   });
   res.json({
     code,
-    days
+    days, months
   });
 }));
 app.post('/api/platform/restaurants/:id/reset-password', auth, requireRole('platform_admin'), safeId, asyncRoute(async (req, res) => {
@@ -1651,7 +1640,7 @@ app.post('/api/upi/qr', auth, requireRole('restaurant_admin', 'restaurant_staff'
     });
   }
 }));
-// The owner's account without the trial check (restaurantAccess refuses a locked account).
+// The owner's account without the subscription check.
 async function ownAccount(req) {
   const account = await restaurants.findOne({
     id: req.user.restaurantId
@@ -1689,9 +1678,13 @@ app.post('/api/subscription/activate', auth, requireRole('restaurant_admin'), te
         error: 'That activation code is not correct. Check it and try again.'
       });
     }
-    const days = Number(account.activationCodeDays || 0);
-    // a code for N days is a paid subscription; it adds to a running paid period, otherwise starts today
-    const set = days > 0 ? subscription.paidFields(days, account.plan === 'paid' ? subscription.extendFrom(account) : new Date()) : {
+    const days = account.activationCodeDays;
+    const months = account.activationCodeMonths ?? null;
+    if (!Number.isInteger(days) || days < 0 || days > 3650 || (months !== null && ![1, 3, 12].includes(months))) {
+      return res.status(400).json({ error: 'This code is invalid. Ask the platform administrator for a new code.' });
+    }
+    const from = account.plan === 'paid' ? subscription.extendFrom(account) : new Date();
+    const set = months ? subscription.paidMonths(months, from) : days > 0 ? subscription.paidFields(days, from) : {
       plan: 'full',
       trialEndsAt: null
     };
@@ -1707,6 +1700,7 @@ app.post('/api/subscription/activate', auth, requireRole('restaurant_admin'), te
       $unset: {
         activationCodeHash: '',
         activationCodeDays: '',
+      activationCodeMonths: '',
         activationCodeCreatedAt: ''
       }
     });

@@ -25,13 +25,9 @@ describe('subscriptionOf', () => {
 });
 
 describe('days', () => {
-  test('new restaurants default to a 4-day trial; 0 means full plan', () => {
-    expect(S.trialDaysForNew(undefined)).toBe(4);
-    expect(S.trialDaysForNew('')).toBe(4);
-    expect(S.trialDaysForNew(0)).toBe(0);
-    expect(S.trialDaysForNew('7')).toBe(7);
-    expect(S.trialDaysForNew(-1)).toBeNull();
-    expect(S.trialDaysForNew(2.5)).toBeNull();
+  test('inactive subscriptions require an activation code', () => {
+    expect(S.subscriptionOf({ plan: 'inactive' }, now)).toMatchObject({ locked: true, daysLeft: 0 });
+    expect(S.extendFrom({ plan: 'inactive', trialEndsAt: new Date(now.getTime() + S.DAY) }, now)).toBe(now);
   });
 
   test('paid subscription locks at its end date with a renew message', () => {
@@ -44,14 +40,11 @@ describe('days', () => {
   });
 
   test('blocked locks at once; unknown plans count as lifetime', () => {
-    expect(S.subscriptionOf({ plan: 'blocked' }, now)).toMatchObject({ locked: true, message: expect.stringMatching(/paused/) });
+    expect(S.subscriptionOf({ plan: 'blocked' }, now)).toMatchObject({ locked: true, message: expect.stringMatching(/inactive/) });
     expect(S.subscriptionOf({ plan: 'weird' }, now).locked).toBe(false);
     expect(S.extendFrom({ plan: 'blocked', trialEndsAt: new Date(now.getTime() + 9 * S.DAY) }, now)).toBe(now);
   });
 
-  test('trialFields sets the end date', () => {
-    expect(S.trialFields(4, now)).toEqual({ plan: 'trial', trialEndsAt: new Date(now.getTime() + 4 * S.DAY) });
-  });
 
   test('extensions add to the later of now and the current end', () => {
     const future = new Date(now.getTime() + 2 * S.DAY);
@@ -75,4 +68,16 @@ describe('activation codes', () => {
     expect(S.codeMatches('', hash)).toBe(false);
     expect(S.codeMatches(code, '')).toBe(false);
   });
+});
+
+test('calendar subscriptions clamp month ends and preserve the time', () => {
+  expect(S.paidMonths(1, new Date('2028-01-31T12:34:56Z')).trialEndsAt.toISOString()).toBe('2028-02-29T12:34:56.000Z');
+  expect(S.paidMonths(3, new Date('2027-01-31T12:34:56Z')).trialEndsAt.toISOString()).toBe('2027-04-30T12:34:56.000Z');
+  expect(S.paidMonths(12, new Date('2028-02-29T12:34:56Z')).trialEndsAt.toISOString()).toBe('2029-02-28T12:34:56.000Z');
+});
+
+test('inactive and expired subscriptions require activation while existing lifetime stays active', () => {
+  expect(S.subscriptionOf({ plan: 'inactive' }, now).locked).toBe(true);
+  expect(S.subscriptionOf(S.paidFields(1, now), new Date(now.getTime() + S.DAY)).locked).toBe(true);
+  expect(S.subscriptionOf({ plan: 'full' }, now).locked).toBe(false);
 });
