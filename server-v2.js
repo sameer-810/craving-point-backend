@@ -1816,6 +1816,8 @@ const backupStatus = (r, connection) => ({
   email: r.backupEmail || '',
   backupTime: autoBackup.validBackupTime(r.backupTime) ? r.backupTime : autoBackup.DEFAULT_BACKUP_TIME,
   timeZone: 'Asia/Kolkata',
+  lastScheduledEmailAt: r.lastScheduledEmailAt || null,
+  lastScheduledDriveAt: connection?.lastScheduledDriveAt || null,
   serverReady: mailReady(connection),
   lastSentAt: r.lastAutoBackupAt || null,
   lastBytes: r.lastAutoBackupBytes || 0,
@@ -1921,7 +1923,10 @@ app.get('/api/backup-settings', auth, requireRole('restaurant_admin'), restauran
   const r = await restaurants.findOne({
     id: req.user.restaurantId
   });
-  res.json(backupStatus(r || {}, await connectionFor(req.user.restaurantId)));
+  const [connection, cron] = await Promise.all([
+    connectionFor(req.user.restaurantId), platformSettings.findOne({ _id: 'backup-cron-status' }, { projection: { lastPingAt: 1 } })
+  ]);
+  res.json({ ...backupStatus(r || {}, connection), lastCronPingAt: cron?.lastPingAt || null });
 }));
 app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, asyncRoute(async (req, res) => {
   const hasEmail = Object.prototype.hasOwnProperty.call(req.body || {}, 'email');
@@ -1994,6 +1999,7 @@ app.all('/api/cron/daily-backup', asyncRoute(async (req, res) => {
   if (!cronKeyOk(req)) return res.status(403).json({
     error: 'Not allowed.'
   });
+  await platformSettings.updateOne({ _id: 'backup-cron-status' }, { $set: { lastPingAt: new Date() } }, { upsert: true });
   if (cronRunning) return res.status(202).json({
     ok: true,
     running: true
@@ -2030,11 +2036,17 @@ async function runDailyBackups() {
         let mailDone = r.lastAutoBackupDay === today && new Date(r.lastAutoBackupAt) >= window.scheduledAt && (!shouldArchive || r.lastAutoBackupRev === rev);
         let driveDone = connection?.lastBackupDay === today && new Date(connection?.lastBackupAt) >= window.scheduledAt && (!shouldArchive || connection.lastBackupRev === rev);
         if (emailReady && !mailDone) {
-          try { await sendBackupMail(r, snapshot, connection); mailDone = true; }
+          try {
+            await sendBackupMail(r, snapshot, connection); mailDone = true;
+            await restaurants.updateOne({ id: r.id }, { $set: { lastScheduledEmailAt: new Date() } });
+          }
           catch (e) { console.error('Daily email backup failed for', r.id, e.message); }
         }
         if (driveReady && !driveDone) {
-          try { await sendBackupDrive(r, connection, snapshot); driveDone = true; }
+          try {
+            await sendBackupDrive(r, connection, snapshot); driveDone = true;
+            await driveConnections.updateOne({ _id: r.id }, { $set: { lastScheduledDriveAt: new Date() } });
+          }
           catch (e) { console.error('Daily Drive backup failed for', r.id, e.message); }
         }
         if (shouldArchive && mailDone && driveDone) {
