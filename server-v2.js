@@ -1814,6 +1814,8 @@ async function sendBackupMail(restaurant, snapshot, existingConnection) {
 }
 const backupStatus = (r, connection) => ({
   email: r.backupEmail || '',
+  backupTime: autoBackup.validBackupTime(r.backupTime) ? r.backupTime : autoBackup.DEFAULT_BACKUP_TIME,
+  timeZone: 'Asia/Kolkata',
   serverReady: mailReady(connection),
   lastSentAt: r.lastAutoBackupAt || null,
   lastBytes: r.lastAutoBackupBytes || 0,
@@ -1922,26 +1924,43 @@ app.get('/api/backup-settings', auth, requireRole('restaurant_admin'), restauran
   res.json(backupStatus(r || {}, await connectionFor(req.user.restaurantId)));
 }));
 app.put('/api/backup-settings', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, asyncRoute(async (req, res) => {
-  const email = String(req.body?.email || '').trim().toLowerCase();
-  if (email && !autoBackup.isEmail(email)) return res.status(400).json({
+  const hasEmail = Object.prototype.hasOwnProperty.call(req.body || {}, 'email');
+  const hasTime = Object.prototype.hasOwnProperty.call(req.body || {}, 'backupTime');
+  const email = hasEmail ? String(req.body.email || '').trim().toLowerCase() : undefined;
+  if (hasEmail && email && !autoBackup.isEmail(email)) return res.status(400).json({
     error: 'Enter a valid email address, like name@gmail.com'
   });
-  await restaurants.updateOne({
-    id: req.user.restaurantId, backupEmail: { $ne: email }
-  }, email ? {
-    $set: {
-      backupEmail: email
-    },
-    $unset: { lastAutoBackupDay: '', lastAutoBackupRev: '', lastArchiveDay: '' }
-  } : {
-    $unset: {
-      backupEmail: '', lastAutoBackupDay: '', lastAutoBackupRev: '', lastArchiveDay: ''
-    }
-  });
+  if (hasTime && !autoBackup.validBackupTime(req.body.backupTime)) return res.status(400).json({ error: 'Enter a valid backup time in HH:MM format.' });
+  if (hasEmail) {
+    await restaurants.updateOne({ id: req.user.restaurantId, backupEmail: { $ne: email } }, email ? {
+      $set: { backupEmail: email },
+      $unset: { lastAutoBackupDay: '', lastAutoBackupRev: '', lastArchiveDay: '' }
+    } : { $unset: { backupEmail: '', lastAutoBackupDay: '', lastAutoBackupRev: '', lastArchiveDay: '' } });
+  }
+  if (hasTime) await restaurants.updateOne({ id: req.user.restaurantId }, { $set: { backupTime: req.body.backupTime } });
   const r = await restaurants.findOne({
     id: req.user.restaurantId
   });
   res.json(backupStatus(r || {}, await connectionFor(req.user.restaurantId)));
+}));
+// Run all configured destinations against the same snapshot without waiting for the schedule.
+app.post('/api/backup/now', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, tenantThrottle('backup-now', 6, 60 * 60000), asyncRoute(async (req, res) => {
+  const r = await restaurants.findOne({ id: req.user.restaurantId });
+  if (!r) return res.status(404).json({ error: 'Restaurant not found.' });
+  const connection = await connectionFor(r.id);
+  const snapshot = await states.findOne({ restaurantId: r.id });
+  if (!snapshot?.data) return res.status(400).json({ error: 'No restaurant data to back up yet.' });
+  const results = {};
+  if (driveConfig() && connection?.refreshToken) {
+    try { await sendBackupDrive(r, connection, snapshot); results.drive = { ok: true }; }
+    catch (e) { results.drive = { ok: false, error: e.message }; }
+  }
+  if (r.backupEmail && mailReady(connection)) {
+    try { await sendBackupMail(r, snapshot, connection); results.email = { ok: true }; }
+    catch (e) { results.email = { ok: false, error: e.message }; }
+  }
+  if (!Object.keys(results).length) return res.status(400).json({ error: 'Connect Google Drive or configure a backup email first.' });
+  res.json({ results });
 }));
 // "Send a backup now": also a quick test that the automatic email works.
 app.post('/api/backup/send-now', auth, requireRole('restaurant_admin'), restaurantAccess, requireManagementUnlock, tenantThrottle('backup-mail', 6, 60 * 60 * 1000), asyncRoute(async (req, res) => {
@@ -1979,8 +1998,6 @@ app.all('/api/cron/daily-backup', asyncRoute(async (req, res) => {
     ok: true,
     running: true
   });
-  const window = autoBackup.backupWindow();
-  if (!window.due) return res.status(202).json({ ok: true, started: false, nextAt: window.nextAt });
   res.status(202).json({
     ok: true,
     started: true,
@@ -2000,6 +2017,8 @@ async function runDailyBackups() {
     }).toArray();
     for (const r of list) {
       if (subscription.subscriptionOf(r).locked) continue; // locked: nothing changes, nothing to back up
+      const window = autoBackup.backupWindow(new Date(), r.backupTime);
+      if (!window.due) continue;
       try {
         const connection = await connectionFor(r.id);
         const emailReady = Boolean(mailReady(connection) && r.backupEmail);
@@ -2008,8 +2027,8 @@ async function runDailyBackups() {
         const snapshot = await states.findOne({ restaurantId: r.id });
         if (!snapshot?.data) continue;
         const rev = Number(snapshot.rev) || 0;
-        let mailDone = r.lastAutoBackupDay === today && (!shouldArchive || r.lastAutoBackupRev === rev);
-        let driveDone = connection?.lastBackupDay === today && (!shouldArchive || connection.lastBackupRev === rev);
+        let mailDone = r.lastAutoBackupDay === today && new Date(r.lastAutoBackupAt) >= window.scheduledAt && (!shouldArchive || r.lastAutoBackupRev === rev);
+        let driveDone = connection?.lastBackupDay === today && new Date(connection?.lastBackupAt) >= window.scheduledAt && (!shouldArchive || connection.lastBackupRev === rev);
         if (emailReady && !mailDone) {
           try { await sendBackupMail(r, snapshot, connection); mailDone = true; }
           catch (e) { console.error('Daily email backup failed for', r.id, e.message); }
@@ -2797,20 +2816,12 @@ init().then(() => {
   app.listen(port, '0.0.0.0', () => console.log(`Craving Point API listening on ${port}`));
   setImmediate(() => void migrateMongoImagesToCloudinary().catch(e => console.error('Legacy image migration failed:', e.message)));
   setImmediate(() => void migrateCatalogPhotosToCloudinary().catch(e => console.error('Catalog image migration failed:', e.message)));
-  // Start at 2 AM India time. Retry missed or failed backups while the server is awake.
+  // Check each restaurant's saved India-time schedule and retry missed or failed backups.
   const checkBackups = () => {
-    if (autoBackup.backupWindow().due) void runDailyBackups();
+    void runDailyBackups();
   };
-  const scheduleNextBackup = () => {
-    const delay = autoBackup.backupWindow().nextAt.getTime() - Date.now();
-    setTimeout(() => {
-      checkBackups();
-      scheduleNextBackup();
-    }, Math.max(1, delay)).unref();
-  };
-  scheduleNextBackup();
   checkBackups();
-  setInterval(checkBackups, 30 * 60000).unref();
+  setInterval(checkBackups, 60_000).unref();
 }).catch(e => {
   console.error('Database startup failed:', e.message);
   process.exit(1);

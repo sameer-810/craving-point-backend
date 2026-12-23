@@ -2,13 +2,22 @@ const B = require('../lib/autoBackup');
 
 describe('auto backup', () => {
   test('starts at 2 AM India time and schedules the next day after the window opens', () => {
-    expect(B.backupWindow(new Date('2026-12-22T20:29:59Z'))).toEqual({
+    expect(B.backupWindow(new Date('2026-12-22T20:29:59Z'))).toMatchObject({
       due: false, nextAt: new Date('2026-12-22T20:30:00Z'),
     });
-    expect(B.backupWindow(new Date('2026-12-22T20:30:00Z'))).toEqual({
+    expect(B.backupWindow(new Date('2026-12-22T20:30:00Z'))).toMatchObject({
       due: true, nextAt: new Date('2026-12-23T20:30:00Z'),
     });
     expect(B.backupWindow(new Date('2026-12-23T18:30:00Z')).due).toBe(false);
+  });
+  test('uses the restaurant time and rejects invalid times', () => {
+    expect(B.validBackupTime('23:59')).toBe(true);
+    for (const time of ['24:00', '2:00', '12:60', '', null]) expect(B.validBackupTime(time)).toBe(false);
+    expect(B.backupWindow(new Date('2026-12-23T12:59:00Z'), '18:30')).toMatchObject({
+      due: false, nextAt: new Date('2026-12-23T13:00:00Z'),
+    });
+    expect(B.backupWindow(new Date('2026-12-23T13:00:00Z'), '18:30').due).toBe(true);
+    expect(B.backupWindow(new Date('2026-12-23T13:00:00Z'), 'invalid').due).toBe(true);
   });
   test('india date rolls over at midnight IST, not UTC', () => {
     expect(B.indiaDate(new Date('2026-12-16T18:29:00Z'))).toBe('2026-12-16');
