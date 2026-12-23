@@ -1,6 +1,15 @@
 const B = require('../lib/autoBackup');
 
 describe('auto backup', () => {
+  test('starts at 2 AM India time and schedules the next day after the window opens', () => {
+    expect(B.backupWindow(new Date('2026-12-22T20:29:59Z'))).toEqual({
+      due: false, nextAt: new Date('2026-12-22T20:30:00Z'),
+    });
+    expect(B.backupWindow(new Date('2026-12-22T20:30:00Z'))).toEqual({
+      due: true, nextAt: new Date('2026-12-23T20:30:00Z'),
+    });
+    expect(B.backupWindow(new Date('2026-12-23T18:30:00Z')).due).toBe(false);
+  });
   test('india date rolls over at midnight IST, not UTC', () => {
     expect(B.indiaDate(new Date('2026-12-16T18:29:00Z'))).toBe('2026-12-16');
     expect(B.indiaDate(new Date('2026-12-16T18:31:00Z'))).toBe('2026-12-17');

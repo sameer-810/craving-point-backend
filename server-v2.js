@@ -1979,6 +1979,8 @@ app.all('/api/cron/daily-backup', asyncRoute(async (req, res) => {
     ok: true,
     running: true
   });
+  const window = autoBackup.backupWindow();
+  if (!window.due) return res.status(202).json({ ok: true, started: false, nextAt: window.nextAt });
   res.status(202).json({
     ok: true,
     started: true,
@@ -2795,12 +2797,18 @@ init().then(() => {
   app.listen(port, '0.0.0.0', () => console.log(`Craving Point API listening on ${port}`));
   setImmediate(() => void migrateMongoImagesToCloudinary().catch(e => console.error('Legacy image migration failed:', e.message)));
   setImmediate(() => void migrateCatalogPhotosToCloudinary().catch(e => console.error('Catalog image migration failed:', e.message)));
-  // The existing ten-minute keep-alive cron also keeps this daily server job running.
-  // Retry failed copies while the server is awake, with no need for a phone to be open.
+  // Start at 2 AM India time. Retry missed or failed backups while the server is awake.
   const checkBackups = () => {
-    const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
-    if (hour >= 1) void runDailyBackups();
+    if (autoBackup.backupWindow().due) void runDailyBackups();
   };
+  const scheduleNextBackup = () => {
+    const delay = autoBackup.backupWindow().nextAt.getTime() - Date.now();
+    setTimeout(() => {
+      checkBackups();
+      scheduleNextBackup();
+    }, Math.max(1, delay)).unref();
+  };
+  scheduleNextBackup();
   checkBackups();
   setInterval(checkBackups, 30 * 60000).unref();
 }).catch(e => {
